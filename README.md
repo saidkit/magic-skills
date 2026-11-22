@@ -67,7 +67,7 @@ magic-skills/                            (marketplace-of-one)
 
 ## Related
 
-[**SAID**](https://github.com/saidkit/said-skills) — the Scope → Architect → Implement → Debrief feature workflow. MagicKit is independent of it, but `session` was built against SAID's artifact layout (`docs/working/<feature>/`, ADRs, task logs) and is sharper on a SAID project. (Precedent/decision-record search now ships in SAID as `said:retrieval`.)
+[**SAID**](https://github.com/saidkit/said-skills) — the Scope → Act → Inspect → Debrief feature workflow. MagicKit is independent of it, but `session` was built against SAID's artifact layout (`docs/working/<feature>/`, ADRs, task logs) and is sharper on a SAID project. (Precedent/decision-record search now ships in SAID as `said:retrieval`.)
 
 ## Contributing
 
