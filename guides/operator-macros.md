@@ -14,4 +14,5 @@ Paste the contents of **[`guides/CLAUDE.md`](./CLAUDE.md)** (beside this file) i
 
 - **`proceed!!` is load-bearing.** `resume!!` is defined in terms of it, and `/magic:audit` names it in its stop condition. Keep it even if you never type it directly.
 - **`!!` is the operator-macro marker.** Every operator macro ends in `!!` — the double bang is what tells the agent you mean the macro, not the English word. One form per macro: no bare-word or single-`!` variants.
+- **`said!!`, `flow!!` and `task-comments!!` live in the SAID kit.** They drive the `said` plugin and ship with it: [said-skills `guides/operator-macros.md`](https://github.com/saidkit/said-skills/blob/main/guides/operator-macros.md). With both blocks installed, `run!!` takes a `said!!` directive in its task body as before.
 - **Macros do not carry across invocations.** This is deliberate — every macro is scoped to the message that invoked it, so an autonomy grant can never silently persist into later work.
