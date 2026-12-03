@@ -206,7 +206,7 @@ accepted; 0 open P0/P1.
 
 ## 0.3.13 — 2026-08-28
 
-**Added — turn-level `[think] <id>` run-marker.** The carried run-id (R12) was echoed only in Phase-1
+**Added — turn-level `[think] <id>` run-marker.** The carried run-id was echoed only in Phase-1
 setup, so the marker printed once at launch then vanished (the per-step Report is per-step, and the
 Phase-3 gate / Phase-4 repair tails carried no id — the long tails where a compaction lands). It is now a
 **turn-level invariant** beside the `Language` rule: every live-run turn leads with `[think] <id>`,
@@ -240,15 +240,15 @@ re-locates it from disk after a compaction. Guards: harness S11–S19; fixtures 
 
 ## 0.3.10 — 2026-08-12
 
-**Re-instated — ownership & isolation on the shared task list (native backend, R11 + O5).** The 0.3.6
-R11 experiment was backed out (`revert 0a5c732`, "keep 0.3.5") before it was ever exercised; a live
+**Re-instated — ownership & isolation on the shared task list (native backend).** The 0.3.6
+ownership experiment was backed out (`revert 0a5c732`, "keep 0.3.5") before it was ever exercised; a live
 session then produced the exact failure it targets — **46 native tasks from `auror!`/think-deep AND
-`critic!` mixed in one flat, un-namespaced list**, unattributable and unfilterable. So R11 is restored
+`critic!` mixed in one flat, un-namespaced list**, unattributable and unfilterable. So the ownership rule is restored
 with that evidence: think-deep names each task `[think-deep] <N>-<step>` with `owner: think-deep/<run-id>`
 + `metadata {ns,run,step}`, reconstructs only its own by filtering `TaskList` on that `owner`, never
-mutates a foreign task, and (O5) marks its tasks to their true terminal state on close — `completed` on
+mutates a foreign task, and marks its tasks to their true terminal state on close — `completed` on
 converge, kept as-is on escalation as the residual-gap surface, delete only a planning-error task and
-never completed work. Bounded by R6 — the gate, not the list, closes the run. Guards: harness S16–S19.
+never completed work. Bounded by the rule that the gate, not the list, closes the run. Guards: harness S16–S19.
 
 **Changed — `auror locomotor!` acceptance is now an independent `critic!` review (reviewer ≠ builder),
 not the builder's self-grade.** The macro authored a critic bar (step 1) but let `auror!`/think-deep
