@@ -128,7 +128,7 @@ worded — only naming the specific reserved class pre-decides it. This closes t
 autonomous run, standing on a blanket "default ambiguous answers" grant, reclassifies a reserved decision as
 just such an answer and self-defaults it. Behavior-preserving for how-to-build autonomy; the only new outcome
 is that a reserved decision held even under a grant that names "ambiguous answers" as a class to default.
-Guard: `docs/evaluation/macros/decision-fuse/harness.sh` grows to **12 checks** (new `D11`, RED-first — proven
+Guard: the decision-fuse unit's exit-coded harness grows to **12 checks** (new `D11`, RED-first — proven
 failing on the shipped block before the edit).
 
 ## 0.9.0 — 2026-09-22
@@ -142,7 +142,7 @@ unconfirmed omission is the *sole* undroppable wait. Behavior-preserving for how
 outcome is that a reserved decision **holds** under a grant instead of being silently defaulted. Also: a
 consumer-permission note in the plugin README (the plugin ships no tool-level fuse — outward-operation
 consent stays your own tool-permission configuration), and a stale `finish!!` reference removed from the
-install page + README. Guard: `docs/evaluation/macros/decision-fuse/harness.sh` (11 checks, RED-first +
+install page + README. Guard: the decision-fuse unit's exit-coded harness (11 checks, RED-first +
 mutation-tested).
 
 ## 0.8.0 — 2026-09-03

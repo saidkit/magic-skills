@@ -118,7 +118,7 @@ It **names** the measure and **defers** operationalization: authors **no** execu
 (feeder — runs inline, never spawns); standalone (no cross-kit dependency). Reframes goal-shaping as
 **IFR-building** — a sharpened goal (objective + measurable signal + convergent stop) *is* a checkable Ideal
 Final Result. Frontmatter-owned trigger (`smart!` / `/think:smart`), no macro. README in
-`docs/specs/think/smart/`; static + behavioral eval (`G1`–`G8`, negative-control-proven; ≤60 line budget).
+the private companion repo; static + behavioral eval (`G1`–`G8`, negative-control-proven; ≤60 line budget).
 The general (any-goal) front door — sibling to `critic` (the specialized quality-bar case).
 
 ## 0.1.0 — 2026-08-12
