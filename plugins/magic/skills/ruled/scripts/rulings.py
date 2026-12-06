@@ -602,13 +602,48 @@ def own_command_args(text):
     return text[k + len(a):m].strip() if m >= 0 and text.count(a) == 1 else None
 
 
+def from_t3(row):
+    """A prompt the operator sent from T3 Code: an SDK prompt whose entry point and turn origin are T3's."""
+    return row.get("promptSource") == "sdk" and row.get("entrypoint") == "t3-code" and row.get("turnOrigin") == "sdk"
+
+
+CITATIONS = "<assistant_citations>"
+
+
+def split_citations(text):
+    """(the message, [the quoted excerpts]) of a comment on quoted replies, each `[<id>]` marker followed by the
+    operator's comment on that quote when it carries one; (text, []) for any other message."""
+    i = text.find(CITATIONS)
+    if i < 0:
+        return text, []
+    body = text[i + len(CITATIONS):text.find("</assistant_citations>", i)]
+    head = text[:i].rstrip()
+    try:
+        items = json.loads(body[body.index("["):body.rindex("]") + 1])
+    except ValueError:
+        return head, []
+    quotes = []
+    for x in items if isinstance(items, list) else []:
+        c = x.get("citation") if isinstance(x, dict) else None
+        if not isinstance(c, dict) or not isinstance(x.get("id"), str):
+            continue
+        mark = "[%s]" % x["id"]
+        if isinstance(c.get("text"), str):
+            quotes.append("%s %s" % (mark, c["text"].strip()))
+        if isinstance(c.get("comment"), str) and c["comment"].strip():
+            head = head.replace(mark, "%s %s" % (mark, c["comment"].strip()), 1) if mark in head \
+                else "%s\n%s %s" % (head, mark, c["comment"].strip())
+    return head, quotes
+
+
 def operator_text(row):
     """The operator's own typed text in a row, else None. A typed slash command counts only when it is this skill's
     own; its arguments are the message."""
     if row.get("type") != "user" or row.get("isMeta") or row.get("isSidechain"):
         return None
+    t3 = from_t3(row)
     origin = row.get("origin")
-    if not isinstance(origin, dict) or origin.get("kind") != "human":
+    if not t3 and (not isinstance(origin, dict) or origin.get("kind") != "human"):
         return None
     t = message_text(row)
     if t is None:
@@ -616,12 +651,12 @@ def operator_text(row):
     if "<command-name>" in t:
         if "pasted_content" in t or not t.lstrip().startswith(("<command-message>", "<command-name>")):
             return None  # command tags inside a paste or after other text are not the row's own command
-        if row.get("promptSource") not in OPERATOR_SOURCES + (None,):
+        if row.get("promptSource") not in OPERATOR_SOURCES + (None,) and not t3:
             return None
         t = own_command_args(t)
         if not t:
             return None
-    elif row.get("promptSource") not in OPERATOR_SOURCES:
+    elif row.get("promptSource") not in OPERATOR_SOURCES and not t3:
         return None
     t = strip_pasted(t)
     return None if "pasted_content" in t else t
@@ -719,8 +754,9 @@ def candidates(path):
                 "uuid": r.get("uuid") if isinstance(r.get("uuid"), str) else None}
         t = safe(operator_text, r)
         if t is not None:
-            out.append(dict(base, provenance="typed", message=t, question=safe(question_before, rows_, i) or "",
-                            ask_row=safe(ask_row, rows_, i, by_uuid)))
+            t, quotes = split_citations(t)
+            out.append(dict(base, provenance="typed", message=t, question=None,
+                            later=(rows_, i, by_uuid, "\n\n".join(quotes))))  # read only for a message shown
             continue
         d = safe(dialog_answer, r, by_uuid)
         if d:
@@ -729,6 +765,15 @@ def candidates(path):
     for c in out:
         c["start"] = start
     return out
+
+
+def complete(c):
+    """Fill a typed message's question and ask row, kept lazy in candidates: each scans the rows before it."""
+    if c.get("question") is None and c.get("later"):
+        rows_, i, by_uuid, quotes = c["later"]
+        c["question"] = quotes or safe(question_before, rows_, i) or ""
+        c["ask_row"] = safe(ask_row, rows_, i, by_uuid)
+    return c
 
 
 def safe(fn, *args):
@@ -823,6 +868,7 @@ def quote(text):
 
 
 def show(c, ask=None):
+    complete(c)
     print("id: %s" % c.get("id", "WR-%d" % c["seconds"]))
     print("session: %s" % c["session"])
     print("time: %s" % c["time"])
@@ -840,6 +886,7 @@ PLACEHOLDERS = ("{{question}}", "{{message}}", "{{ask}}", "{{session}}", "{{prov
 
 
 def fill(doc, c, ask=None):
+    complete(c)
     try:
         with open(doc, encoding="utf-8") as f:
             body = f.read()
@@ -903,10 +950,26 @@ def cmd_find(root, args):
         real = {os.path.realpath(p) for p in files}
         files += [p for p in named if os.path.realpath(p) not in real]
         named = [next((f for f in files if os.path.realpath(f) == os.path.realpath(p)), p) for p in named]
+        read = {}
+        if named and args.since is None:  # the named session first; others only when they can hold the found second
+            read[named[0]] = candidates(named[0])
+            if args.at is not None:
+                secs = [parse_when(args.at)[0]]
+            else:
+                secs = [c["seconds"] for c in read[named[0]] if args.quote in c["message"]]
+            others = [p for p in files if p not in named]
+            if not secs:
+                what = "at %s" % args.at if args.at is not None else "holding the quote"
+                names = [os.path.basename(p)[:-len(".jsonl")] for p in reversed(others)]  # newest first
+                raise Refused("no operator message %s in session %s; not read: %d other transcript(s)%s; name the "
+                              "session that holds it with --session" % (what, stem, len(names), (
+                                  ", newest first: " + ", ".join(names[:5]) + (", ..." if len(names) > 5 else ""))
+                              if names else ""))
+            files = named + [p for p in others if os.path.getmtime(p) >= min(secs)]
         found, unread = [], 0
         for p in files:
             try:
-                found.extend(candidates(p))
+                found.extend(read[p] if p in read else candidates(p))
             except Refused:
                 if stem and p in named:
                     raise
@@ -950,7 +1013,11 @@ def cmd_find(root, args):
             raise Refused("no operator message %s (only typed or queued prompts and question-dialog answers count)%s"
                           % (what, "; %d transcript(s) not read (no labels, or another session's rows)" % unread if unread else ""))
         if len(hits) > 1:
-            raise Refused("%d operator messages %s: %s; name one" % (len(hits), what, ", ".join(c["id"] for c in hits)))
+            raise Refused("%d operator messages %s: %s; name one" % (len(hits), what, ", ".join(
+                '%s ("%s")' % (c["id"], " ".join(c["message"].split()[:8])) for c in hits)))
+        if not hits[0]["message"].replace("[pasted text]", "").strip():
+            raise Refused("%s is pasted text only, not the operator's typing: type the ruling, or answer it in a "
+                          "question dialog" % hits[0]["id"])
         ask = None
         if args.ask is not None:
             if args.at is None:
@@ -970,6 +1037,7 @@ def cmd_find(root, args):
         elif ask is not None:
             raise Refused("--ask fills a document: pass --fill")
         h = hits[0]
+        complete(h)
         named_ask = next((c["id"] for c in found if h.get("ask_row") is not None and c["transcript"] == h["transcript"]
                           and c["row"] == h["ask_row"] and c["provenance"] == "typed"), None)
         show(h, named_ask)
