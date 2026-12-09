@@ -10,6 +10,12 @@
 > select top-N; composes `magic:critic`). Its history lives in `plugins/think/CHANGELOG.md`. Entries below
 > are the `magic` plugin.
 
+## 0.15.6 - 2026-12-09
+
+- **Changed:** `ruled` reads a prompt sent from the T3 Code host as the operator's message, a comment on a quoted reply with its quoted excerpt; such a prompt counts only when its row carries no origin or a human one, and any other SDK caller stays refused.
+- **Changed:** `ruled find` with a session named reads that session first and other transcripts only when they can hold the found second; a quote the named session lacks is refused at once, naming the transcripts not read.
+- **Changed:** a `ruled` refusal names its cause.
+
 ## 0.15.5 - 2026-11-05
 
 **Changed - `think-deep` description reworded.** The frontmatter description now opens "Deep focused thinking"
