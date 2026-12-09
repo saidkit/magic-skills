@@ -10,6 +10,10 @@
 > select top-N; composes `magic:critic`). Its history lives in `plugins/think/CHANGELOG.md`. Entries below
 > are the `magic` plugin.
 
+## Unreleased
+
+- **Fixed:** `ruled` keeps the words a comment on quoted replies carries after its citations block, and refuses a message of quoted text only, naming that cause; the refusal for no operator message names a host's prompts among those that count.
+
 ## 0.15.6 - 2026-12-09
 
 - **Changed:** `ruled` reads a prompt sent from the T3 Code host as the operator's message, a comment on a quoted reply with its quoted excerpt; such a prompt counts only when its row carries no origin or a human one, and any other SDK caller stays refused.

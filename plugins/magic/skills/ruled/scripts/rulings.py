@@ -616,8 +616,12 @@ def split_citations(text):
     i = text.find(CITATIONS)
     if i < 0:
         return text, []
-    body = text[i + len(CITATIONS):text.find("</assistant_citations>", i)]
+    end = text.find("</assistant_citations>", i)
+    body = text[i + len(CITATIONS):end if end >= 0 else len(text)]
     head = text[:i].rstrip()
+    tail = text[end + len("</assistant_citations>"):].strip() if end >= 0 else ""
+    if tail:  # words typed after the citations block are the operator's too
+        head = "%s\n%s" % (head, tail) if head else tail
     try:
         items = json.loads(body[body.index("["):body.rindex("]") + 1])
     except ValueError:
@@ -960,7 +964,7 @@ def cmd_find(root, args):
                 secs = [c["seconds"] for c in read[named[0]] if args.quote in c["message"]]
             others = [p for p in files if p not in named]
             if not secs:
-                what = "at %s" % args.at if args.at is not None else "holding the quote"
+                what = "holding the quote"  # with --at, secs is never empty
                 names = [os.path.basename(p)[:-len(".jsonl")] for p in reversed(others)]  # newest first
                 raise Refused("no operator message %s in session %s; not read: %d other transcript(s)%s; name the "
                               "session that holds it with --session" % (what, stem, len(names), (
@@ -1011,7 +1015,7 @@ def cmd_find(root, args):
             hits = [c for c in found if args.quote in c["message"] and (stem is None or c["session"] == stem)]
             what = "holding the quote" + (" in session %s" % stem if stem else "")
         if not hits:
-            raise Refused("no operator message %s (only typed or queued prompts and question-dialog answers count)%s"
+            raise Refused("no operator message %s (only typed or queued prompts, a host's prompts and question-dialog answers count)%s"
                           % (what, "; %d transcript(s) not read (no labels, or another session's rows)" % unread if unread else ""))
         if len(hits) > 1:
             raise Refused("%d operator messages %s: %s; name one" % (len(hits), what, ", ".join(
@@ -1019,6 +1023,9 @@ def cmd_find(root, args):
         if not hits[0]["message"].replace("[pasted text]", "").strip():
             raise Refused("%s is pasted text only, not the operator's typing: type the ruling, or answer it in a "
                           "question dialog" % hits[0]["id"])
+        if not [w for w in hits[0]["message"].split() if not (w.startswith("[") and w.endswith("]"))]:
+            raise Refused("%s is quoted text only, no words of the operator's: type the ruling, or comment on the "
+                          "quote" % hits[0]["id"])
         ask = None
         if args.ask is not None:
             if args.at is None:
