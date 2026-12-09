@@ -643,7 +643,8 @@ def operator_text(row):
         return None
     t3 = from_t3(row)
     origin = row.get("origin")
-    if not t3 and (not isinstance(origin, dict) or origin.get("kind") != "human"):
+    human = isinstance(origin, dict) and origin.get("kind") == "human"
+    if not human and not (t3 and origin is None):  # a T3 row carries no origin; any other origin is not the operator
         return None
     t = message_text(row)
     if t is None:
