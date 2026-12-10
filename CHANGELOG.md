@@ -12,6 +12,8 @@
 
 ## Unreleased
 
+## 0.15.7 - 2026-12-10
+
 - **Fixed:** `ruled` keeps the words a comment on quoted replies carries after its citations block, and refuses a message of quoted text only, naming that cause; the refusal for no operator message names a host's prompts among those that count.
 
 ## 0.15.6 - 2026-12-09
