@@ -1,6 +1,6 @@
 # Operator macros
 
-The `magic` plugin ships eleven skills. The **macro block that drives them** — the autonomy verbs and the inline shorthands — lives in **[`guides/CLAUDE.md`](./CLAUDE.md)** beside this file. That is the single source; this page keeps **no copy of the macros**, it only explains what the block is and how to install it.
+The `magic` plugin ships twelve skills. The **macro block that drives them** — the autonomy verbs and the inline shorthands — lives in **[`guides/CLAUDE.md`](./CLAUDE.md)** beside this file. That is the single source; this page keeps **no copy of the macros**, it only explains what the block is and how to install it.
 
 A Claude Code plugin cannot add text to your `CLAUDE.md`, and the macros are the orchestration layer: they define the autonomy verbs (`proceed!!`, `resume!!`, `run!!`) that the skills refer to when they say "do not continue unless paired with `resume!!`".
 

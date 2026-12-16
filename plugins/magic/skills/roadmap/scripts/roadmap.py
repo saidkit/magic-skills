@@ -27,6 +27,10 @@ class Refused(Exception):
     pass
 
 
+class Unreadable(Exception):
+    pass
+
+
 def today():
     return os.environ.get("ROADMAP_TODAY") or datetime.date.today().isoformat()
 
@@ -57,7 +61,7 @@ class Doc(object):
                 with open(path, encoding="utf-8", newline="") as fh:
                     raw = fh.read()
             except (OSError, UnicodeDecodeError) as e:
-                raise SystemExit("not readable: %s: %s" % (path, e)) from None
+                raise Unreadable("%s: %s" % (path, e)) from None
             self.bom = raw.startswith("﻿")
             lines = (raw[1:] if self.bom else raw).split("\n")
         self.lines = lines
@@ -474,7 +478,7 @@ def op_new(a):
         with open(a.draft, encoding="utf-8") as fh:
             draft = fh.read().split("\n")
     except (OSError, UnicodeDecodeError) as e:
-        raise SystemExit("not readable: %s: %s" % (a.draft, e)) from None
+        raise Unreadable("%s: %s" % (a.draft, e)) from None
     if not draft or draft[0].strip() != "---":
         draft = ["---", "format: %s" % todo_md.FORMAT, "---"] + draft
     if draft[-1] != "":
@@ -544,6 +548,9 @@ def main(argv=None):
     except Refused as e:
         print("refused: %s" % e)
         return 1
+    except Unreadable as e:
+        print("not readable: %s" % e, file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

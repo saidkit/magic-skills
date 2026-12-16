@@ -1,6 +1,6 @@
 # `magic` — plain-language guide to the operator skills
 
-Eleven small, stack-agnostic skills for staying on top of a long working session: refresh your context, audit your progress, explain things simply, hand off cleanly, run a multi-step job carefully, manage its run files, hold work to a quality bar, generate a build prompt, record your rulings, and keep a work log in a note. You invoke each by typing a short word - no setup, no config. Part of [MagicKit](https://github.com/saidkit/magic-skills).
+Twelve small, stack-agnostic skills for staying on top of a long working session: refresh your context, audit your progress, explain things simply, hand off cleanly, run a multi-step job carefully, manage its run files, hold work to a quality bar, generate a build prompt, record your rulings, keep a work log in a note, and keep a roadmap file valid. You invoke each by typing a short word - no setup, no config. Part of [MagicKit](https://github.com/saidkit/magic-skills).
 
 Every skill below has its full instructions in `skills/<name>/SKILL.md`. This page is the tour, with a couple of real "you type -> you get" samples each.
 
@@ -19,6 +19,7 @@ Every skill below has its full instructions in `skills/<name>/SKILL.md`. This pa
 | **prompt** | Writes a new prompt in your own voice from your saved prompt library | `prompt!!` |
 | **ruled** | Records your rulings in your own words, quotes looked up in the session transcript | `ruled!!` / `/magic:ruled` |
 | **worklog** | Keeps a work log in a note: one step per request, your request quoted with a short result | `/magic:worklog on <note>` |
+| **roadmap** | Reads and changes a roadmap file in the todo-md format; the ids, authors and boxes are written for you | `/magic:roadmap` or plain words |
 
 The first three **just report and stop** — they show you where things stand and hand the decision back. The rest **do work.**
 
@@ -141,6 +142,19 @@ Writes (does **not** run) a strong copy-paste prompt that tells an AI to split t
   own. The quote is the assistant's copy of your message, and the step is the assistant's to remember;
   nothing checks either. After `/clear`, or in a long session whose context was compacted, type the command again.
 - The log starts only when you type the command; it has no macro form.
+
+## roadmap - keep a roadmap file valid
+
+- **You type:** "add three steps to the roadmap: the schema, the importer, the page" -> three new lines at the end of
+  the section you name (else the last one), each with the day, an author and an id; nothing else in the file changes.
+- **You type:** "close the importer, merged in the review" -> its box turns `[X]` and a `done:` note keeps your words.
+  Without words, only the box and the author change: no evidence is asked for.
+- **You type:** `/magic:roadmap next` -> the started and the open entries, in file order. Nothing is started and
+  nothing is chosen for you.
+- Also: `move`, `check` (every finding), `fix` (fills ids, authors and `[X]`), `archive` (closed entries to a
+  `-archive.md` file beside it), `new` (a file from your words, shown before it is written).
+- The file is in the todo list profile of todo-md/2. A write that would break it is refused and the file is left as
+  it was. The skill never runs the plan, never writes where the work stopped on its own, and never commits.
 
 ## How they fit together
 - **Lost the thread?** `refresh!!` (quick recap) · `audit!!` (full audit) · `explain!!` (plain-English explainer). All three report and stop.
