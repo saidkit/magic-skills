@@ -12,6 +12,11 @@
 
 ## Unreleased
 
+**Added - `roadmap` (`/magic:roadmap`).** Reads and changes one todo-md/2 roadmap file through a bundled script:
+`new`, `next`, `add`, `state`, `move`, `check`, `fix`, `archive`; only the lines asked for change, and a read error exits 2.
+The script carries an unedited copy of the todo-md reference reader (its licence and the commit it came from beside it)
+and needs no other plugin.
+
 ## 0.15.7 - 2026-12-10
 
 - **Fixed:** `ruled` keeps the words a comment on quoted replies carries after its citations block, and refuses a message of quoted text only, naming that cause; the refusal for no operator message names a host's prompts among those that count.
