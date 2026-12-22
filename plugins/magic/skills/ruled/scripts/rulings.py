@@ -39,6 +39,7 @@ STATUSES = ("pending", "landed", "rejected", "superseded")
 TEXT_LIMIT = 160
 TITLE_LIMIT = 50
 POINT_LIMIT = 100
+PROPOSAL_LIMIT = 500  # a longer question is written as points
 SECTION_WORDS = (("If it turns out wrong", 12), ("Not settled", 10))
 QUESTION_WORDS = 12
 DOC_PARTS = ("The question", "The operator's ask", "The operator's message", "The ruling", "Evidence",
@@ -332,17 +333,54 @@ def heading2(ln):
     return s[3:].strip().rstrip("#").strip()
 
 
+POINTS_FOLLOW = "The proposal follows as points; "
+NOT_PRINTABLE = POINTS_FOLLOW + "no session record prints it whole."
+PRINTS_WHOLE = (POINTS_FOLLOW + "`rulings.py find ", "` prints it whole.")
+POINTS = "{{points}}"  # where the agent writes the points
+
+
+def points_line(s, unverified):
+    """True for the fixed line under a long question: its proposal follows as points, and the lookup that prints it. In
+    a document whose quote is not verified, the line may say that none does."""
+    if s == NOT_PRINTABLE:
+        return unverified
+    a, b = PRINTS_WHOLE
+    if not (s.startswith(a) and s.endswith(b)):
+        return False
+    args = s[len(a):-len(b)].split(" ")
+    return args[0::2] in (["--at", "--session"], ["--at", "--session", "--question"]) and len(args) % 2 == 0 \
+        and all(v and all(c.isascii() and (c.isalnum() or c in "-_.") for c in v) for v in args[1::2]) \
+        and (parse_id(args[1]) or (None, " "))[1] == ""
+
+
 def attribution_errors(path):
-    """Text written outside the block quotes of the two attribution parts (the unasked line excepted), or a part
-    missing."""
+    """Text written outside the block quotes of the two attribution parts, or a part missing. The unasked line is
+    allowed, and so is a long question's shape: the fixed line, then its points, nothing after them."""
     out, cur, seen, quoted = [], None, set(), set()
-    for ln in read_lines(path) or []:
+    points = None  # points read under the fixed line
+    lines = read_lines(path) or []
+    head = lines[:next((k for k, ln in enumerate(lines) if heading2(ln) is not None), len(lines))]
+    unverified = QUOTE_BULLET + " not verified" in head
+    for ln in lines:
         h = heading2(ln)
         if h is not None:
             cur = h
             seen.add(h)
             continue
         s = ln.strip()
+        if cur == "The question" and s:
+            if points is None and points_line(s, unverified):
+                points = 0
+                continue
+            head, dot, text = s.partition(". ")
+            if points is not None and dot and head == str(points + 1) and 0 < len(text.strip()) <= POINT_LIMIT:
+                points += 1
+                quoted.add(cur)
+                continue
+            if points is not None:
+                out.append("The question holds a line that is not its next point of at most %d characters: %s"
+                           % (POINT_LIMIT, s[:60]))
+                continue
         if cur in ATTRIBUTION_PARTS and ln.lstrip(" \t").startswith(">"):
             quoted.add(cur)
             continue
@@ -352,6 +390,8 @@ def attribution_errors(path):
             quoted.add(cur)
             continue
         out.append("%s holds text outside a quote: %s" % (cur, s[:60]))
+    if points == 0:
+        out.append("The question says that points follow and holds none")
     if "The operator's message" not in seen:
         out.append("The operator's message is missing")
     if "The question" not in seen and ASK_PART not in seen:
@@ -371,7 +411,7 @@ def unfilled(path):
     for ln in read_lines(path) or []:
         if ln.lstrip().startswith(">"):
             continue
-        for ph in PLACEHOLDERS:
+        for ph in PLACEHOLDERS + (POINTS,):
             if ph in ln:
                 return ph
     return None
@@ -464,7 +504,12 @@ TOOL_OUTPUT = "tool output"
 
 
 class Refused(Exception):
-    pass
+    """A refusal: why, and the next step to take."""
+    def __init__(self, why, step):
+        super().__init__("%s; next: %s" % (why, step))
+
+
+QUOTE_UNVERIFIED = "write the words with `rulings.py unverified`, which marks them as not verified"
 
 
 def project_key(path):
@@ -505,12 +550,14 @@ def project_dir(explicit, root, session=None):
     never_keys = {project_key(p) for p in never} | {project_key(real_home()), project_key(os.sep)}
     if explicit:
         if os.path.isdir(explicit) and os.path.basename(os.path.realpath(explicit)) in never_keys:
-            raise Refused("%s is the home folder's or the root's store folder, not a project's" % explicit)
+            raise Refused("%s is the home folder's or the root's store folder, not a project's" % explicit,
+                          "run from the project's folder and leave --project-dir out")
         if not in_store(explicit):
             raise Refused("%s is outside Claude Code's transcript store (%s); only the store is read"
-                          % (explicit, store_root()))
+                          % (explicit, store_root()), "name this project's folder in that store")
         if os.path.isdir(explicit) and os.path.basename(os.path.realpath(explicit)) not in {project_key(p) for p in tried}:
-            raise Refused("%s is not this project's folder in Claude Code's store" % explicit)
+            raise Refused("%s is not this project's folder in Claude Code's store" % explicit,
+                          "run from that project's folder, or leave --project-dir out")
         return explicit
     tried = [p for p in tried if os.path.realpath(p) not in never]
     found = [os.path.join(base, project_key(p)) for p in tried if os.path.isdir(os.path.join(base, project_key(p)))]
@@ -521,7 +568,7 @@ def project_dir(explicit, root, session=None):
     if found:
         return found[0]
     if os.path.realpath(os.getcwd()) in never:
-        raise Refused("the home folder or the root is not a project; run from the project's folder")
+        raise Refused("the home folder or the root is not a project", "run from the project's folder")
     return os.path.join(base, project_key(os.path.abspath(os.getcwd())))
 
 
@@ -848,42 +895,121 @@ def dialog_answer(row, by_uuid):
     return "\n".join(qlines), "\n".join(picks)
 
 
+HOOK_OPENING = "Stop hook feedback"  # a hook's row, which the assistant answers with a note
+STATUS_OPENINGS = ("done", "committed", "pushed", "merged", "saved", "recorded", "noted", "fixed", "updated", "added",
+                   "removed", "finished", "completed")
+ASKING_WORDS = ("you", "your", "whether", "or", "if", "unless", "otherwise", "option", "options", "should", "could",
+                "would", "will", "can", "may", "need", "want", "i'd", "i'll", "let's", "we", "next", "ahead", "approval",
+                "propose", "proposal", "proposed", "recommend", "recommended", "recommendation", "suggest", "suggested",
+                "suggestion", "reply", "answer", "choose", "pick", "decide", "approve", "confirm", "prefer")
+
+
+def assistant_key(row):
+    """The message id of a main assistant row that holds text (its row id when it has none), else None."""
+    if row.get("type") != "assistant" or row.get("isSidechain") or row.get("isMeta") or not safe(message_text, row):
+        return None
+    return (row.get("message") or {}).get("id") or row.get("uuid")
+
+
+def assistant_before(rows_, idx):
+    """(message id, its first row, its text) of the assistant's messages before a row, the newest first; the text parts
+    of one message are joined once."""
+    seen = set()
+    for i in range(idx - 1, -1, -1):
+        key = assistant_key(rows_[i])
+        if key is None or key in seen:
+            continue
+        seen.add(key)
+        at = [j for j in range(i + 1) if assistant_key(rows_[j]) == key]
+        yield key, at[0], "\n".join(dict.fromkeys(message_text(rows_[j]) for j in at))
+
+
+def answers_a_hook(rows_, first):
+    """True for the first assistant message after a hook's row."""
+    for r in reversed(rows_[:first]):
+        if assistant_key(r) is not None:
+            return False
+        t = safe(message_text, r) if r.get("type") == "user" and not r.get("isSidechain") else None
+        if t is not None:
+            return bool(r.get("isMeta")) and t.startswith(HOOK_OPENING)
+    return False
+
+
+def is_note(rows_, first, text):
+    """True for an assistant message known as a note, never the question he answered: a work-log line, or one short
+    line that asks and proposes nothing and either answers a hook or opens as a status. Anything else is no note."""
+    t = text.strip()
+    if "\n" in t:
+        return False
+    if t.startswith("worklog: "):
+        return True
+    words = "".join(c if c.isalnum() or c == "'" else " " for c in t.lower().replace("\u2019", "'")).split()
+    if not words or len(t) > TEXT_LIMIT or "?" in t or ":" in t or any(w in ASKING_WORDS for w in words):
+        return False
+    return words[0] in STATUS_OPENINGS or answers_a_hook(rows_, first)
+
+
+def in_brief(key, text):
+    return '%s ("%s")' % (key, " ".join(text.split()[:8]))
+
+
 def question_before(rows_, idx):
-    """The last assistant message before idx: its text parts, joined once per message id."""
-    mid = None
-    main = [r for r in rows_[:idx] if not r.get("isSidechain") and not r.get("isMeta")]
-    for r in reversed(main):
-        if r.get("type") == "assistant" and message_text(r):
-            mid = (r.get("message") or {}).get("id")
-            break
-    if mid is None:
-        return ""
-    parts = []
-    for r in main:
-        if r.get("type") == "assistant" and (r.get("message") or {}).get("id") == mid:
-            t = message_text(r)
-            if t and t not in parts:
-                parts.append(t)
-    return "\n".join(parts)
+    """(message id, its first row, its text, [the later notes skipped]) of the assistant message the one at idx
+    answers: the last one that is no note. The id is None when there is none."""
+    skipped = []
+    for key, first, text in assistant_before(rows_, idx):
+        if not is_note(rows_, first, text):
+            return key, first, text, skipped
+        skipped.append(in_brief(key, text))
+    return None, idx, "", skipped
 
 
-def ask_row(rows_, idx, by_uuid):
-    """The row of the typed operator message before the assistant's last text before idx, when that text asks no
-    question; None otherwise (a question, no text, or a dialog answer in that place)."""
-    main = [(i, r) for i, r in enumerate(rows_[:idx]) if not r.get("isSidechain") and not r.get("isMeta")]
-    mid = None
-    for _, r in reversed(main):
-        if r.get("type") == "assistant" and message_text(r):
-            mid = (r.get("message") or {}).get("id")
-            break
-    if mid is None:
+def named_question(rows_, idx, name):
+    """(message id, its first row, its text, []) of the assistant message named as the question; it stands before the
+    answer."""
+    shown_ids = []
+    for key, first, text in assistant_before(rows_, idx):
+        if key == name:
+            return key, first, text, []
+        if len(shown_ids) < 10:
+            shown_ids.append(in_brief(key, text))
+    raise Refused("no assistant message %s before the ruling" % name, "name one of the last, newest first: %s"
+                  % ", ".join(shown_ids) if shown_ids else "leave --question out: the assistant wrote nothing before it")
+
+
+def asking_sentence(text):
+    """The last sentence of a text that ends in a question mark, else None. A line that starts in lower case goes on
+    with the sentence before it; a full stop inside a sentence (an abbreviation, a number) does not end one."""
+    last, start, k = None, 0, 0
+    while k < len(text):
+        ch, rest = text[k], text[k + 1:]
+        if ch == "\n" and not rest[:1].islower():
+            start = k + 1
+        elif ch in ".!?" and (not rest or not (rest[0].isalnum() or rest[0] in "/=&.!?")):
+            after = rest.lstrip()[:1]
+            word = text[start:k].split()[-1:] or [""]
+            if ch != "." or not (after.islower() or after.isdigit() or word[0].lstrip("(").lower() in ("e.g", "i.e", "vs")):
+                end = k + 1
+                while end < len(text) and text[end] in "*_)\"'`":
+                    end += 1
+                if ch == "?":
+                    last = text[start:end].strip()
+                start = k = end
+                continue
+        k += 1
+    return last
+
+
+def ask_row(rows_, idx, chosen, by_uuid):
+    """The row of the typed operator message before the question chosen (before idx when only notes stand there), when
+    that question asks nothing; None otherwise (a question, no text, or a dialog answer in that place)."""
+    key, first, text, skipped = chosen
+    if (key is None and not skipped) or "?" in text:
         return None
-    first = next(i for i, r in main if r.get("type") == "assistant" and (r.get("message") or {}).get("id") == mid)
-    text = "\n".join(message_text(r) or "" for _, r in main
-                     if r.get("type") == "assistant" and (r.get("message") or {}).get("id") == mid)
-    if "?" in text:
-        return None
-    for i, r in reversed([(i, r) for i, r in main if i < first]):
+    for i in range(first - 1, -1, -1):
+        r = rows_[i]
+        if r.get("isSidechain") or r.get("isMeta"):
+            continue
         if safe(operator_text, r) is not None:
             return i
         if safe(dialog_answer, r, by_uuid):
@@ -897,7 +1023,8 @@ def candidates(path):
     rows_ = load(path)
     stem = os.path.basename(path)[:-len(".jsonl")]
     if any(isinstance(r.get("sessionId"), str) and r.get("sessionId") != stem for r in rows_):
-        raise Refused("%s holds rows of another session; this transcript is not trusted" % os.path.basename(path))
+        raise Refused("%s holds rows of another session; this transcript is not trusted" % os.path.basename(path),
+                      "name another session that holds the message with --session, or " + QUOTE_UNVERIFIED)
     # an unlabelled transcript was never read, so holds no ids
     labelled = any("promptSource" in r for r in rows_ if r.get("type") == "user" and safe(message_text, r) is not None)
     by_uuid = {str(r.get("uuid")): r for r in rows_ if r.get("uuid")}
@@ -932,13 +1059,35 @@ def candidates(path):
     return out
 
 
-def complete(c):
-    """Fill a typed message's question and ask row, kept lazy in candidates: each scans the rows before it."""
+def complete(c, named=None):
+    """Fill a typed message's question and ask row, kept lazy in candidates: each scans the rows before it. `named`:
+    the assistant message the agent says he answered."""
+    if named is not None and (not c.get("later") or c["later"][3]):
+        raise Refused("%s carries its own question, so --question names no other" % c["id"], "leave --question out")
     if c.get("question") is None and c.get("later"):
         rows_, i, by_uuid, quotes = c["later"]
-        c["question"] = quotes or safe(question_before, rows_, i) or ""
-        c["ask_row"] = safe(ask_row, rows_, i, by_uuid)
+        chosen = named_question(rows_, i, named) if named is not None else \
+            safe(question_before, rows_, i) or (None, i, "", [])
+        c["question"] = quotes or chosen[2]
+        c["ask_row"] = safe(ask_row, rows_, i, chosen, by_uuid)
+        if not quotes:
+            between = any(safe(operator_text, r) is not None or safe(dialog_answer, r, by_uuid)
+                          for r in rows_[chosen[1] + 1:i]) if chosen[0] and chosen[3] else False
+            c.update(named=named, question_id=chosen[0], skipped=chosen[3], between=between, long=len(chosen[2]) > PROPOSAL_LIMIT)
     return c
+
+
+def question_note(c):
+    """What the lookup says about the question it chose: its message id, the last notes it skipped, and whether the
+    operator wrote in between, so that the agent confirms it."""
+    skipped = c.get("skipped") or []
+    n = len(skipped)
+    notes = "%d later note%s skipped: %s" % (n, "" if n == 1 else "s", ", ".join(skipped[:3])) if n else ""
+    if not c.get("question_id"):
+        return "none (%s)" % notes if notes else None
+    if c.get("between"):
+        notes += "; the operator wrote in between: confirm that this is what he answered, or name it with --question"
+    return c["question_id"] + (" (%s)" % notes if notes else "")
 
 
 def safe(fn, *args):
@@ -973,7 +1122,8 @@ def one_per_message(cands, prefer=None):
 def number(cands):
     """Give same-second operator messages their `-n` suffix, ordered by recorded time, then session, then row. The
     messages counted before are numbered on their own, one that is refused now included, so a written id keeps its
-    message. A later-counted one beside them starts at LATER_FROM: a small suffix may name a ruling within a message."""
+    message. A later-counted one beside them starts at LATER_FROM. The further rulings of a message take numbers of the
+    same row (see ruling_id)."""
     by = {}
     for c in cands:
         if c["before"] or not c.get("refused"):
@@ -984,33 +1134,48 @@ def number(cands):
         for part, first in ((old, 1), ([c for c in group if not c["before"]], LATER_FROM if old else 1)):
             for n, c in enumerate(part, first):
                 c["id"] = "WR-%d" % c["seconds"] if first == 1 and len(part) == 1 else "WR-%d-%d" % (c["seconds"], n)
+                c["place"] = (n, len(part), first)
     return cands
 
 
+def ruling_id(c, k):
+    """The id of the k-th ruling of a message. The messages of a second come first in its row of suffixes, then their
+    second rulings in the same order, then their third: a number names one message, and no two rulings share it."""
+    n, size, first = c["place"]
+    if k < 1 or (first == 1 and n + (k - 1) * size >= LATER_FROM):
+        raise Refused("%s has no id for a ruling number %d" % (c["id"], k), "write the rulings of this message as the "
+                      "points of one document")
+    return "WR-%d" % c["seconds"] if k == size == first else "WR-%d-%d" % (c["seconds"], n + (k - 1) * size)
+
+
 def at_id(found, value):
-    """(the messages an id or a time names, the ones a suffix may number a ruling within). An id with no suffix names
-    a message counted before when its second holds one; a plain time names every message of the second."""
+    """(the messages an id or a time names, the one message a further ruling's suffix belongs to). An id with no suffix
+    names a message counted before when its second holds one; a plain time names every message of the second."""
     s, suf = parse_when(value)
     group = [c for c in found if c["seconds"] == s and "id" in c]
     old = [c for c in group if c["before"]] or group
     if suf is None:
         return (old if value.strip().startswith("WR-") else group), []
-    return [c for c in group if c["id"] == "WR-%d-%d" % (s, suf)], (old if len(old) == 1 else [])
+    exact = [c for c in group if c["id"] == "WR-%d-%d" % (s, suf)]
+    later = [c for c in group if c["place"][2] == LATER_FROM and suf >= LATER_FROM]
+    part = later or old
+    return exact, [] if exact or suf < 1 else [
+        c for c in part if (suf - c["place"][2]) % len(part) == c["place"][0] - c["place"][2]]
 
 
-def refuse_not_the_operators(rows_, what, more=""):
+def refuse_not_the_operators(rows_, what, more="", step="ask the operator to send it as a message of his own"):
     """Refuse when the text looked for stands only in rows that are not the operator's, and say whose they are."""
     whys = sorted({c["refused"] for c in rows_ if c.get("refused")})
     if whys:
         raise Refused("the text %s is not the operator's: it is %s; only a message the operator sent is recorded%s"
-                      % (what, ", and ".join(whys), more))
+                      % (what, ", and ".join(whys), more), step)
 
 
 def refuse_no_words(c, name):
     """Refuse a message of quotes only: it shows what the operator pointed at, not what he decided."""
     if not c.get("own", True) or not c["message"].strip():
-        raise Refused("%s is quoted text only, no words of the operator's: type the ruling, or comment on the "
-                      "quote" % name)
+        raise Refused("%s is quoted text only, no words of the operator's" % name,
+                      "ask the operator to type the ruling, or to comment on the quote")
 
 
 def session_files(pdir, session, newest_only, since=None):
@@ -1019,14 +1184,18 @@ def session_files(pdir, session, newest_only, since=None):
     if session:
         p = session if os.path.isfile(session) else os.path.join(pdir, session + ".jsonl")
         if not os.path.isfile(p):
-            raise Refused("no transcript: %s" % session)
+            raise Refused("no transcript: %s" % session, "name a session of this project with --session, or leave it out "
+                          "to read them all")
         if not in_store(p) or os.path.realpath(os.path.dirname(p)) != os.path.realpath(pdir):
-            raise Refused("%s is not a transcript of this project in Claude Code's store" % session)
+            raise Refused("%s is not a transcript of this project in Claude Code's store" % session,
+                          "name a session of this project by its id")
         return [p]
     if not os.path.isdir(pdir):
-        raise Refused("no transcript: %s does not exist" % pdir)
+        raise Refused("no transcript: %s does not exist" % pdir, "pass --project-dir <the store folder that holds the "
+                      "session>, or " + QUOTE_UNVERIFIED)
     if not in_store(pdir):
-        raise Refused("%s is outside Claude Code's transcript store; only the store is read" % pdir)
+        raise Refused("%s is outside Claude Code's transcript store; only the store is read" % pdir,
+                      "pass --project-dir <this project's folder in that store>")
     files = []
     for f in os.listdir(pdir):
         p = os.path.join(pdir, f)
@@ -1038,7 +1207,8 @@ def session_files(pdir, session, newest_only, since=None):
             continue
     files = [p for _, p in sorted(files)]
     if not files:
-        raise Refused("no transcript in %s" % pdir)
+        raise Refused("no transcript in %s" % pdir, "pass --project-dir <the store folder that holds the session>, or "
+                      + QUOTE_UNVERIFIED)
     if newest_only:
         return files[-1:]
     if since is not None:
@@ -1052,7 +1222,7 @@ def parse_when(value):
     if v.startswith("WR-"):
         p = parse_id(v)
         if not p or p[1]:
-            raise Refused("not a ruling id: %s" % value)
+            raise Refused("not a ruling id: %s" % value, "write it as WR-<10 digits>, with an optional -<n>")
         sec, _, suf = p[0][3:].partition("-")
         return int(sec), (int(suf) if suf else None)
     if v.isascii() and v.isdigit() and len(v) == 10:
@@ -1060,7 +1230,8 @@ def parse_when(value):
     s = epoch(v + "T00:00:00") if len(v) == 10 else epoch(v[:-1] + ":00") if len(v) == 17 and v.endswith("Z") \
         else epoch(v) if len(v) == 20 and v.endswith("Z") else None
     if s is None:
-        raise Refused("not a time, id or date: %s" % value)
+        raise Refused("not a time, id or date: %s" % value, "give a WR-id, unix seconds, YYYY-MM-DD or "
+                      "YYYY-MM-DDTHH:MM[:SS]Z")
     return s, None
 
 
@@ -1077,6 +1248,8 @@ def show(c, ask=None):
     print("transcript: %s" % c["transcript"])
     if ask:
         print("ask: %s" % ask)
+    if question_note(c):
+        print("question: %s" % question_note(c))
     print("### question")
     print(quote(c["question"]) if c["question"] else "(none)")
     print("### message")
@@ -1101,22 +1274,38 @@ def with_quote_bullet(body, verified):
     return "\n".join(head + lines[end:])
 
 
+def question_as_points(c):
+    """A long question in a document: the sentence that asks, the fixed line, and the place of its points."""
+    asks = asking_sentence(c["question"])
+    line = NOT_PRINTABLE
+    if c.get("question_id"):
+        named = " --question %s" % c["question_id"] if c.get("named") else ""
+        line = "%s--at %s --session %s%s%s" % (PRINTS_WHOLE[0], c["id"], c["session"], named, PRINTS_WHOLE[1])
+    return "%s%s\n\n%s" % (quote(asks) + "\n\n" if asks else "", line, POINTS)
+
+
 def fill(doc, c, ask=None, verified=True):
     complete(c)
     try:
         with open(doc, encoding="utf-8") as f:
             body = f.read()
     except (OSError, UnicodeDecodeError) as e:
-        raise Refused("cannot read %s: %s" % (doc, e))
+        raise Refused("cannot read %s: %s" % (doc, e), "write the document's skeleton there first")
     if "{{message}}" not in body:
-        raise Refused("%s has no {{message}} placeholder" % doc)
+        raise Refused("%s has no {{message}} placeholder" % doc,
+                      "put {{message}} on its own line under \"## The operator's message\"")
     if ("{{ask}}" in body) != (ask is not None):
-        raise Refused("%s: an {{ask}} placeholder needs --ask %s, and --ask needs the placeholder"
-                      % (doc, "<id of the ask>" if verified else "<words of the ask>"))
-    if not verified and c["question"] and "{{question}}" not in body:
-        raise Refused("%s has no {{question}} placeholder for the question given" % doc)
+        if ask is None:
+            raise Refused("%s has an {{ask}} placeholder and no ask was given" % doc, "pass --ask %s, or take the "
+                          "placeholder out" % ("<id of the ask>" if verified else "<words of the ask>"))
+        raise Refused("%s has no {{ask}} placeholder for the ask given" % doc,
+                      "put {{ask}} on its own line under \"## The operator's ask\", or leave --ask out")
+    if (c.get("named") or not verified) and c["question"] and "{{question}}" not in body:
+        raise Refused("%s has no {{question}} placeholder for the question given" % doc,
+                      "put {{question}} on its own line under \"## The question\"")
     body = with_quote_bullet(body, verified)
-    values = {"{{question}}": quote(c["question"]) if c["question"] else "> (no question shown)",
+    long = bool(c["question"]) and c.get("long") and "{{question}}" in body
+    values = {"{{question}}": question_as_points(c) if long else quote(c["question"] or "(no question shown)"),
               "{{message}}": quote(c["message"]), "{{ask}}": quote(ask["message"]) if ask else "",
               "{{session}}": c["session"],
               "{{provenance}}": c["provenance"], "{{time}}": c["time"],
@@ -1134,8 +1323,11 @@ def fill(doc, c, ask=None, verified=True):
         with open(doc, "w", encoding="utf-8") as f:
             f.write("".join(out))
     except OSError as e:
-        raise Refused("cannot write %s: %s" % (doc, e))
+        raise Refused("cannot write %s: %s" % (doc, e), "make the file writable, then run the command again")
     print("filled: %s" % doc)
+    if long:
+        print("the question is a proposal of %d characters: replace %s with its numbered points, one line each, at most "
+              "%d characters, no reasons" % (len(c["question"]), POINTS, POINT_LIMIT))
 
 
 def time_key(ts):
@@ -1159,6 +1351,9 @@ def session_stem(session):
 
 def cmd_find(root, args):
     try:
+        if args.since is not None and (args.question is not None or args.ruling is not None):
+            raise Refused("--question and --ruling are about one message, and --since lists many",
+                          "name the message with --at <id>")
         stem = session_stem(args.session)
         pdir = project_dir(args.project_dir, root, stem)
         named = session_files(pdir, args.session, False) if stem else []
@@ -1183,11 +1378,13 @@ def cmd_find(root, args):
             if not secs:  # only for a quote: with --at, secs is never empty
                 names = [os.path.basename(p)[:-len(".jsonl")] for p in reversed(others)]  # newest first
                 what = "holding the quote in session %s" % stem
-                more = "; not read: %d other transcript(s)%s; name the session that holds it with --session" % (
+                more = "; not read: %d other transcript(s)%s" % (
                     len(names), ", newest first: " + ", ".join(names[:5]) + (", ..." if len(names) > 5 else "")
                     if names else "")
-                refuse_not_the_operators(held, what, more if names else "")
-                raise Refused("no operator message %s%s" % (what, more))
+                refuse_not_the_operators(held, what, more if names else "", "name the session that holds his own message "
+                                         "with --session, or ask the operator to send it as a message of his own")
+                raise Refused("no operator message %s%s" % (what, more), "name the session that holds it with --session, "
+                              "or " + QUOTE_UNVERIFIED)
             files = named + [p for p in others if os.path.getmtime(p) >= min(secs)]
         found, unread = [], 0
         for p in files:
@@ -1222,8 +1419,8 @@ def cmd_find(root, args):
         if args.at is not None:
             s, suf = parse_when(args.at)
             hits, within = at_id(found, args.at)
-            if not hits and stem and within and within[0]["session"] == stem:
-                hits = within  # a suffix on a second with one message numbers a ruling within that message
+            if within and stem and within[0]["session"] == stem:
+                hits = [dict(within[0], id=args.at.strip())]  # a further ruling keeps its own id
             if stem:
                 hits = [c for c in hits if c["session"] == stem]
             what = "at %s" % args.at
@@ -1236,30 +1433,41 @@ def cmd_find(root, args):
         whose, hits = hits, [c for c in hits if not c.get("refused")]
         if not hits:
             refuse_not_the_operators(whose, what)
+            if args.at is not None and within and not stem:
+                raise Refused("%s is a further ruling of the message %s, which is read only in its named session"
+                              % (args.at, within[0]["id"]), "pass --session %s" % within[0]["session"])
             raise Refused("no operator message %s was found%s" % (what, (
-                "; %d transcript(s) not read (they hold another session's rows)" % unread) if unread else ""))
+                "; %d transcript(s) not read (they hold another session's rows)" % unread) if unread else ""),
+                          ("look for the message by his words with --quote, or " if args.at is not None else
+                           "copy fewer words, exactly as he wrote them, or ") + QUOTE_UNVERIFIED)
         if len(hits) > 1:
-            raise Refused("%d operator messages %s: %s; name one" % (len(hits), what, ", ".join(
-                '%s ("%s")' % (c["id"], " ".join(c["message"].split()[:8])) for c in hits)))
+            raise Refused("%d operator messages %s: %s" % (len(hits), what, ", ".join(
+                '%s ("%s")' % (c["id"], " ".join(c["message"].split()[:8])) for c in hits)), "name one with --at <id>")
         refuse_no_words(hits[0], hits[0]["id"])
+        if args.ruling is not None:
+            hits[0]["id"] = ruling_id(hits[0], args.ruling)
         ask = None
         if args.ask is not None:
             if args.at is None:
-                raise Refused("--ask needs --at")
-            asks = [c for c in at_id(found, args.ask)[0] if c["session"] == hits[0]["session"] and not c.get("refused")]
+                raise Refused("--ask needs --at", "name the ruling with --at <id> and not with --quote")
+            asks = [c for part in at_id(found, args.ask) for c in part
+                    if c["session"] == hits[0]["session"] and not c.get("refused")]
             if len(asks) != 1:
-                raise Refused("%d operator messages at %s in the ruling's session; the ask must be one" % (len(asks), args.ask))
+                raise Refused("%d operator messages at %s in the ruling's session; the ask must be one" % (len(asks), args.ask),
+                              "name the ask by its own id" if asks else "find the ask with --quote and pass its id")
             ask = asks[0]
             if ask["provenance"] == "dialog":
-                raise Refused("the ask %s is a dialog answer, not a message that asked for a proposal" % ask["id"])
+                raise Refused("the ask %s is a dialog answer, not a message that asked for a proposal" % ask["id"],
+                              "leave --ask out, and quote the question or write the ruling as unasked")
             if time_key(ask["time"]) >= time_key(hits[0]["time"]):
-                raise Refused("the ask %s is not before the ruling %s" % (ask["id"], hits[0]["id"]))
-        if args.fill:
-            fill(args.fill, hits[0], ask)
-        elif ask is not None:
-            raise Refused("--ask fills a document: pass --fill")
+                raise Refused("the ask %s is not before the ruling %s" % (ask["id"], hits[0]["id"]),
+                              "name the earlier message that asked for the proposal")
         h = hits[0]
-        complete(h)
+        complete(h, args.question)
+        if args.fill:
+            fill(args.fill, h, ask)
+        elif ask is not None:
+            raise Refused("--ask fills a document", "pass --fill <document> too")
         named_ask = next((c["id"] for c in his if h.get("ask_row") is not None and c["transcript"] == h["transcript"]
                           and c["row"] == h["ask_row"] and c["provenance"] == "typed"), None)
         show(h, named_ask)
@@ -1333,8 +1541,7 @@ def refuse_theirs(found, theirs, words, name, listed):
     already in a list were printed before, so tool output and the assistant's text say nothing about them."""
     hits = [c for c in found + theirs if holds(c["message"], words)]
     if all(c.get("refused") for c in hits):
-        refuse_not_the_operators([c for c in hits if not (listed and c["refused"] in (TOOL_OUTPUT, ASSISTANT))], name,
-                                 "; ask the operator to send it as a message of his own")
+        refuse_not_the_operators([c for c in hits if not (listed and c["refused"] in (TOOL_OUTPUT, ASSISTANT))], name)
 
 
 def taken_ids(root, doc):
@@ -1367,7 +1574,8 @@ def cmd_unverified(root, args):
     try:
         given = [args.message, args.question, args.ask]
         if given.count("-") > 1:
-            raise Refused("only one of --message, --question and --ask can be read from standard input (`-`)")
+            raise Refused("only one of --message, --question and --ask can be read from standard input (`-`)",
+                          "pass the others as arguments")
         message, question, ask = [sys.stdin.read().strip("\n") if v == "-" else v for v in given]
         words, quotes = own_words(message, "given")
         ask = own_words(ask, "given as the ask")[0] if ask is not None else None
@@ -1375,25 +1583,27 @@ def cmd_unverified(root, args):
         seconds = parse_when(args.at)[0] if args.at is not None else now()
         beside = os.path.join(os.path.dirname(os.path.abspath(args.document)), LIST_NAME)
         if written and args.at.strip() not in {m["id"] for _, _, _, m in rows([beside]) if isinstance(m, dict)}:
-            raise Refused("%s is on no line of %s: name the time instead, and the id is made from it"
-                          % (args.at.strip(), shown(beside)))
+            raise Refused("%s is on no line of %s" % (args.at.strip(), shown(beside)),
+                          "name the time instead, and the id is made from it")
         found, theirs, unread = recorded(root, args)
         his = [c for c in found if not c.get("refused") and holds(c["message"], words)]
         if written:
             hits, within = at_id(found, args.at)
             his += [c for c in hits or within if not c.get("refused") and all(c is not x for x in his)]
         if his and args.provenance != "stated-outside":
-            raise Refused("the lookup finds the operator's message, so its quote can be verified: %s; use `find --at <id> "
-                          "--fill %s`" % (", ".join(c["id"] for c in his[:5]), args.document))
+            raise Refused("the lookup finds the operator's message, so its quote can be verified: %s"
+                          % ", ".join(c["id"] for c in his[:5]), "use `find --at <id> --fill %s`" % args.document)
         refuse_theirs(found, theirs, words, "given", written)
         if ask is not None:
             refuse_theirs(found, theirs, ask, "given as the ask", False)
-        rid = args.at.strip() if written else free_id(seconds, taken_ids(root, args.document))
+        rid = args.at.strip() if written else free_id(
+            seconds, taken_ids(root, args.document) | {c["id"] for c in found if c["seconds"] == seconds and "id" in c})
         stem = session_stem(args.session)
         c = {"id": rid, "seconds": seconds, "time": iso_of(seconds), "message": words,
              "session": stem if stem and found else "not recorded",
              "provenance": args.provenance or ("typed" if found else "stated-outside"),
              "question": without_paste_tags(question) if question else "\n\n".join(quotes)}
+        c["long"] = bool(question) and args.provenance != "dialog" and len(c["question"]) > PROPOSAL_LIMIT
         fill(args.document, c, {"message": ask} if ask is not None else None, verified=False)
         for k in ("id", "session", "time", "provenance"):
             print("%s: %s" % (k, c[k]))
@@ -1520,7 +1730,7 @@ def cmd_home(root, home):
     if n is not None and inside(root, n) and os.path.exists(n):
         print("opens: %s" % hp)
         return 0
-    print("does not open: %s" % home)
+    print("does not open: %s; next: name a path from the root that exists, or pass --root <dir>" % home)
     return 1
 
 
@@ -1562,30 +1772,33 @@ def listed_in_folder(root, doc):
 
 def cmd_tidy(root, doc, draft):
     """Replace a ruling document with a form-only rewrite: refused unless its quotes and attribution are unchanged."""
-    def refuse(why, code=1):
-        print("tidy: refused -- %s; the document is unchanged" % why)
+    def refuse(why, step, code=1):
+        print("tidy: refused -- %s; the document is unchanged; next: %s" % (why, step))
         return code
     if os.path.normpath(draft) != os.path.normpath(doc) + ".tidy":
-        return refuse("the draft must be named %s.tidy" % shown(doc))
+        return refuse("the draft must be named %s.tidy" % shown(doc), "rename the draft")
     if DOC_TAG not in os.path.basename(doc):
-        return refuse("%s is not a ruling document" % shown(doc))
+        return refuse("%s is not a ruling document" % shown(doc),
+                      "name a document called <yymmdd>-<number>%s<topic>.md" % DOC_TAG)
     if os.path.islink(doc) or os.path.islink(draft) or not os.path.isfile(doc) or not os.path.isfile(draft):
-        return refuse("the document and its draft must be plain files, not links")
+        return refuse("the document and its draft must be plain files, not links",
+                      "write both as files at those two paths")
     if not listed_in_folder(root, doc):
-        return refuse("no rulings.md in the document's folder links %s" % shown(doc))
+        return refuse("no rulings.md in the document's folder links %s" % shown(doc),
+                      "put the document's path first in the brackets of its line, then run tidy again")
     try:
         with open(doc, "rb") as f:
             old = f.read().decode("utf-8")
         with open(draft, "rb") as f:
             new = f.read().decode("utf-8")
     except (OSError, UnicodeDecodeError) as err:
-        return refuse("a file does not read as UTF-8 (%s)" % type(err).__name__)
+        return refuse("a file does not read as UTF-8 (%s)" % type(err).__name__, "save it as UTF-8")
     a, b = kept_parts(old), kept_parts(new)
     if a != b:
         i = next((k for k, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
         line = (a[i] if i < len(a) else b[i])[1]
         return refuse("a quote or the attribution changed or moved (%d kept lines before, %d after; first at: %s)"
-                      % (len(a), len(b), line.strip()[:60]))
+                      % (len(a), len(b), line.strip()[:60]), "copy those lines from the document into the draft as they are")
     folder = os.path.dirname(os.path.abspath(doc))
     fd, tmp = tempfile.mkstemp(prefix=".tidy-", dir=folder)
     try:
@@ -1596,7 +1809,7 @@ def cmd_tidy(root, doc, draft):
     except OSError as err:
         if os.path.exists(tmp):
             os.remove(tmp)
-        return refuse("cannot write (%s)" % err, 2)
+        return refuse("cannot write (%s)" % err, "make the folder writable, then run tidy again", 2)
     os.remove(draft)
     print("tidy: %s rewritten; %d quote and attribution lines unchanged" % (shown(doc), len(a)))
     return 0
@@ -1624,6 +1837,9 @@ def main(argv=None):
     fp.add_argument("--project-dir", help="the folder holding the transcripts")
     fp.add_argument("--fill", help="a ruling document whose placeholders take the quotes")
     fp.add_argument("--ask", help="WR-id of the operator's earlier ask, quoted into {{ask}} (with --at and --fill)")
+    fp.add_argument("--question", help="the assistant message he answered, by its message id (the `question:` line; an"
+                                       " unknown id is refused with the last ones listed)")
+    fp.add_argument("--ruling", type=int, help="with several rulings of one message: which one, from 1; prints its id")
     up = sub.add_parser("unverified", parents=[common], help="fill a ruling document with words the lookup cannot confirm")
     up.add_argument("document", help="a ruling document whose placeholders take the words; its header gets the mark")
     up.add_argument("--message", required=True, help="the operator's words as the conversation shows them; `-` reads"
