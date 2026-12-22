@@ -455,7 +455,8 @@ def terse_warnings(path):
 
 # --- the transcript lookup ------------------------------------------------------------------------------
 
-OPERATOR_SOURCES = ("typed", "queued")
+SENT_BY_HAND = ("typed", "queued")  # labels of a person's prompt; none is needed
+LATER_FROM = 101  # first suffix of a later-counted message beside older ones
 QUESTION_TOOL = "AskUserQuestion"
 
 
@@ -602,9 +603,59 @@ def own_command_args(text):
     return text[k + len(a):m].strip() if m >= 0 and text.count(a) == 1 else None
 
 
-def from_t3(row):
-    """A prompt the operator sent from T3 Code: an SDK prompt whose entry point and turn origin are T3's."""
-    return row.get("promptSource") == "sdk" and row.get("entrypoint") == "t3-code" and row.get("turnOrigin") == "sdk"
+def tool_text(row):
+    """The text of a row's tool results, or None when it holds none."""
+    out, c = [], (row.get("message") or {}).get("content")
+    for x in c if isinstance(c, list) else []:
+        if isinstance(x, dict) and x.get("type") == "tool_result":
+            inner = x.get("content")
+            out.extend([inner] if isinstance(inner, str) else
+                       [y.get("text") or "" for y in inner or [] if isinstance(y, dict) and y.get("type") == "text"])
+    return "\n".join(out) if out else None
+
+
+def by_script(row):
+    """True for a prompt the record marks as a script's: a script entry point, or an SDK source and no entry point."""
+    entry = row.get("entrypoint")
+    return entry.startswith("sdk") if isinstance(entry, str) and entry else row.get("promptSource") == "sdk"
+
+
+def names_an_agent(text):
+    """True when a message opens with a host's line: a bracket that says an agent sent it, not the user."""
+    line = text.lstrip().split("\n", 1)[0].lower()
+    if not line.startswith("["):
+        return False
+    for words in ("not the user", "not by the user", "not from the user"):
+        k = line.find(words)
+        while k > 0:  # a thread title in the line may hold the words too
+            if line[k + len(words):].lstrip(" .!").startswith("]") and "agent" in line[:k]:
+                return True
+            k = line.find(words, k + 1)
+    return False
+
+
+# tool rows stored as the user's, known by their opening
+TOOL_OPENINGS = (("<bash-", "a shell command or its output"), ("<local-command-", "a local command's output"),
+                 ("<task-notification>", "a notification"))
+
+
+def opening_mark(text):
+    """What a row is by the way it opens, when it is not a message: an interrupt notice, a shell or local-command row,
+    a notification; else None."""
+    t = text.strip()
+    if t.startswith("[Request interrupted by user") and t.endswith("]") and "\n" not in t:
+        return "an interrupt notice"
+    return next((what for start, what in TOOL_OPENINGS if t.startswith(start)), None)
+
+
+def is_command(text):
+    return "<command-name>" in text and text.lstrip().startswith(("<command-message>", "<command-name>"))
+
+
+def queued_message(row):
+    """The attachment of a row that holds a message queued while the assistant worked, else None."""
+    a = row.get("attachment")
+    return a if row.get("type") == "attachment" and isinstance(a, dict) and a.get("type") == "queued_command" else None
 
 
 CITATIONS = "<assistant_citations>"
@@ -640,31 +691,83 @@ def split_citations(text):
     return head, quotes
 
 
-def operator_text(row):
-    """The operator's own typed text in a row, else None. A typed slash command counts only when it is this skill's
-    own; its arguments are the message."""
-    if row.get("type") != "user" or row.get("isMeta") or row.get("isSidechain"):
-        return None
-    t3 = from_t3(row)
-    origin = row.get("origin")
-    human = isinstance(origin, dict) and origin.get("kind") == "human"
-    if not human and not (t3 and origin is None):  # a T3 row carries no origin; any other origin is not the operator
-        return None
-    t = message_text(row)
+def not_the_operators(row, text, queued=None):
+    """Why a row's text is not the operator's, by a mark in the record or the host's opening line; None when nothing
+    marks it. A missing label is no mark."""
+    held = queued or row
+    origin = held.get("origin")
+    kind = origin.get("kind") if isinstance(origin, dict) else origin
+    if row.get("isSidechain"):
+        return "part of a subagent's exchange"
+    if row.get("isCompactSummary"):
+        return "a summary of the conversation"
+    if kind == "peer":
+        return "a message from another session"
+    if kind == "task-notification" or (queued and held.get("commandMode") == "task-notification"):
+        return "a notification"
+    if kind not in (None, "human"):
+        return "a message of another origin"
+    if row.get("isMeta") or held.get("isMeta") or row.get("promptSource") == "system" \
+            or (queued and held.get("commandMode") != "prompt"):
+        return "text the tool added"
+    by_hand = kind == "human" and row.get("promptSource") in SENT_BY_HAND
+    if by_script(row) and not by_hand:
+        return "a prompt a script sent"
+    if names_an_agent(text):
+        return "a message an agent sent, as its first line says"
+    if is_command(text):
+        return None if own_command_args(text) else "a command, not a message"
+    return None if by_hand else opening_mark(text)
+
+
+def read_message(row):
+    """(the operator's text, None), (another's text, why it is not the operator's) or (None, None) for a row with no
+    message. A typed slash command counts only when it is this skill's own; its arguments are the message."""
+    queued = queued_message(row)
+    if queued:
+        t = message_text({"message": {"content": queued.get("prompt")}})
+    elif row.get("type") == "user":
+        t = message_text(row)
+        if t is None:
+            t = tool_text(row)
+            return t, None if t is None else "tool output"
+    else:
+        return None, None
     if t is None:
-        return None
+        return None, None
+    why = not_the_operators(row, t, queued)
+    if why:
+        return t, why
+    t = strip_pasted(own_command_args(t) if is_command(t) else t)
+    return (None, None) if "pasted_content" in t else (t, None)
+
+
+def operator_text(row):
+    """The operator's own text in a row, else None."""
+    t, why = read_message(row)
+    return None if why else t
+
+
+def counted_before(row):
+    """True for a row the lookup counted when it still asked for a label: a person's prompt labelled so, this skill's
+    command, or an SDK prompt of an SDK turn whose entry point is not a script's. Ids were written for these, so they
+    keep their numbers in a second."""
+    if row.get("type") != "user" or row.get("isMeta") or row.get("isSidechain"):
+        return False
+    origin, source, t = row.get("origin"), row.get("promptSource"), message_text(row)
+    human = isinstance(origin, dict) and origin.get("kind") == "human"
+    hosted = source == "sdk" and row.get("turnOrigin") == "sdk" and bool(row.get("entrypoint")) and not by_script(row)
+    if t is None or not (human or (hosted and origin is None)):
+        return False
     if "<command-name>" in t:
-        if "pasted_content" in t or not t.lstrip().startswith(("<command-message>", "<command-name>")):
-            return None  # command tags inside a paste or after other text are not the row's own command
-        if row.get("promptSource") not in OPERATOR_SOURCES + (None,) and not t3:
-            return None
+        if "pasted_content" in t or not is_command(t) or not (hosted or source in SENT_BY_HAND + (None,)):
+            return False
         t = own_command_args(t)
         if not t:
-            return None
-    elif row.get("promptSource") not in OPERATOR_SOURCES and not t3:
-        return None
-    t = strip_pasted(t)
-    return None if "pasted_content" in t else t
+            return False
+    elif not (hosted or source in SENT_BY_HAND):
+        return False
+    return "pasted_content" not in strip_pasted(t)
 
 
 def dialog_answer(row, by_uuid):
@@ -742,13 +845,14 @@ def ask_row(rows_, idx, by_uuid):
 
 
 def candidates(path):
+    """The operator's messages and dialog answers of a transcript, and, with `refused` set, the texts that are not
+    the operator's."""
     rows_ = load(path)
     stem = os.path.basename(path)[:-len(".jsonl")]
     if any(isinstance(r.get("sessionId"), str) and r.get("sessionId") != stem for r in rows_):
         raise Refused("%s holds rows of another session; this transcript is not trusted" % os.path.basename(path))
-    prompts = [r for r in rows_ if r.get("type") == "user" and safe(message_text, r) is not None]
-    if prompts and not any("promptSource" in r for r in prompts):
-        raise Refused("%s has no typed-prompt labels; this transcript format cannot be read" % os.path.basename(path))
+    # an unlabelled transcript was never read, so holds no ids
+    labelled = any("promptSource" in r for r in rows_ if r.get("type") == "user" and safe(message_text, r) is not None)
     by_uuid = {str(r.get("uuid")): r for r in rows_ if r.get("uuid")}
     out = []
     for i, r in enumerate(rows_):
@@ -757,16 +861,25 @@ def candidates(path):
             continue
         base = {"seconds": s, "session": stem, "time": r.get("timestamp"), "transcript": path, "row": i,
                 "uuid": r.get("uuid") if isinstance(r.get("uuid"), str) else None}
-        t = safe(operator_text, r)
-        if t is not None:
+        t, why = safe(read_message, r) or (None, None)
+        before = labelled and bool(safe(counted_before, r))
+        if t is not None and not why:
             t, quotes = split_citations(t)
-            out.append(dict(base, provenance="typed", message=t, question=None,
+            out.append(dict(base, provenance="typed", message=t, question=None, before=before,
+                            source=(queued_message(r) or {}).get("source_uuid"), queued=queued_message(r) is not None,
                             later=(rows_, i, by_uuid, "\n\n".join(quotes))))  # read only for a message shown
             continue
         d = safe(dialog_answer, r, by_uuid)
         if d:
-            out.append(dict(base, provenance="dialog", message=d[1], question=d[0]))
-    start = min((c["time"] for c in out), key=time_key, default="")  # when this transcript's operator rows begin
+            out.append(dict(base, provenance="dialog", message=d[1], question=d[0], before=labelled))
+        elif t is not None:
+            out.append(dict(base, provenance="", message=t, question=None, before=before, refused=why))
+    sent = [c for c in out if not c.get("queued") and not c.get("refused")]
+    out = [c for c in out if not (c.get("queued") and any(  # a queued message that also has its own user row
+        u["message"] == c["message"] and (u["seconds"] == c["seconds"] or u["uuid"] and u["uuid"] == c["source"])
+        for u in sent))]
+    begin = [c for c in out if c["before"]] or out  # when this transcript's operator rows begin
+    start = min((c["time"] for c in begin), key=time_key, default="")
     for c in out:
         c["start"] = start
     return out
@@ -793,29 +906,57 @@ def one_per_message(cands, prefer=None):
     """A row Claude Code copied into a forked or resumed session (same row id, time, provenance and text) is one
     message, credited to the named session when it holds a copy, else to the transcript whose operator rows begin
     first. Rows that differ in anything stay apart, so a planted look-alike makes the lookup refuse as ambiguous."""
-    best = {}
+    best, before = {}, set()
     for c in cands:
         if not c.get("uuid"):
             best[id(c)] = c
             continue
         k = (c["uuid"], c["time"], c["provenance"], c["message"])
-        rank = lambda x: (x["session"] != prefer, time_key(x.get("start", "")), x["session"])
+        if c["before"]:
+            before.add(k)
+        rank = lambda x: (x["session"] != prefer, not x["before"], time_key(x.get("start", "")), x["session"])
         if k not in best or rank(c) < rank(best[k]):
             best[k] = c
+    for k in before:
+        best[k]["before"] = True
     keep = {id(c) for c in best.values()}
     return [c for c in cands if id(c) in keep]
 
 
 def number(cands):
-    """Give same-second operator messages their `-n` suffix, ordered by recorded time, then session, then row."""
+    """Give same-second operator messages their `-n` suffix, ordered by recorded time, then session, then row. The
+    messages counted before are numbered on their own, one that is refused now included, so a written id keeps its
+    message. A later-counted one beside them starts at LATER_FROM: a small suffix may name a ruling within a message."""
     by = {}
     for c in cands:
-        by.setdefault(c["seconds"], []).append(c)
+        if c["before"] or not c.get("refused"):
+            by.setdefault(c["seconds"], []).append(c)
     for group in by.values():
         group.sort(key=lambda c: (time_key(c["time"]), c["session"], c.get("row", 0)))
-        for n, c in enumerate(group, 1):
-            c["id"] = "WR-%d" % c["seconds"] if len(group) == 1 else "WR-%d-%d" % (c["seconds"], n)
+        old = [c for c in group if c["before"]]
+        for part, first in ((old, 1), ([c for c in group if not c["before"]], LATER_FROM if old else 1)):
+            for n, c in enumerate(part, first):
+                c["id"] = "WR-%d" % c["seconds"] if first == 1 and len(part) == 1 else "WR-%d-%d" % (c["seconds"], n)
     return cands
+
+
+def at_id(found, value):
+    """(the messages an id or a time names, the ones a suffix may number a ruling within). An id with no suffix names
+    a message counted before when its second holds one; a plain time names every message of the second."""
+    s, suf = parse_when(value)
+    group = [c for c in found if c["seconds"] == s and "id" in c]
+    old = [c for c in group if c["before"]] or group
+    if suf is None:
+        return (old if value.strip().startswith("WR-") else group), []
+    return [c for c in group if c["id"] == "WR-%d-%d" % (s, suf)], (old if len(old) == 1 else [])
+
+
+def refuse_not_the_operators(rows_, what, more=""):
+    """Refuse when the text looked for stands only in rows that are not the operator's, and say whose they are."""
+    whys = sorted({c["refused"] for c in rows_ if c.get("refused")})
+    if whys:
+        raise Refused("the text %s is not the operator's: it is %s; only a message the operator sent is recorded%s"
+                      % (what, ", and ".join(whys), more))
 
 
 def session_files(pdir, session, newest_only, since=None):
@@ -961,15 +1102,17 @@ def cmd_find(root, args):
             if args.at is not None:
                 secs = [parse_when(args.at)[0]]
             else:
-                secs = [c["seconds"] for c in read[named[0]] if args.quote in c["message"]]
+                held = [c for c in read[named[0]] if args.quote in c["message"]]
+                secs = [c["seconds"] for c in held if not c.get("refused")]
             others = [p for p in files if p not in named]
-            if not secs:
-                what = "holding the quote"  # with --at, secs is never empty
+            if not secs:  # only for a quote: with --at, secs is never empty
                 names = [os.path.basename(p)[:-len(".jsonl")] for p in reversed(others)]  # newest first
-                raise Refused("no operator message %s in session %s; not read: %d other transcript(s)%s; name the "
-                              "session that holds it with --session" % (what, stem, len(names), (
-                                  ", newest first: " + ", ".join(names[:5]) + (", ..." if len(names) > 5 else ""))
-                              if names else ""))
+                what = "holding the quote in session %s" % stem
+                more = "; not read: %d other transcript(s)%s; name the session that holds it with --session" % (
+                    len(names), ", newest first: " + ", ".join(names[:5]) + (", ..." if len(names) > 5 else "")
+                    if names else "")
+                refuse_not_the_operators(held, what, more if names else "")
+                raise Refused("no operator message %s%s" % (what, more))
             files = named + [p for p in others if os.path.getmtime(p) >= min(secs)]
         found, unread = [], 0
         for p in files:
@@ -978,9 +1121,11 @@ def cmd_find(root, args):
             except Refused:
                 if stem and p in named:
                     raise
-                unread += 1  # an unlabelled or untrusted transcript is never read, and never guessed from
+                unread += 1  # an untrusted transcript is never read, and never guessed from
         found = one_per_message(found, stem)
         number(found)
+        theirs = [c for c in found if c.get("refused") and (stem is None or c["session"] == stem)]
+        his = [c for c in found if not c.get("refused")]
         if args.since is not None:
             if args.since == "session":
                 start = None
@@ -988,35 +1133,36 @@ def cmd_find(root, args):
                 if not stem:
                     newest = session_files(pdir, None, True)[0]
                     shown_session = os.path.basename(newest)[:-len(".jsonl")]
-                window = [c for c in found if c["session"] == shown_session]
+                window = [c for c in his if c["session"] == shown_session]
             else:
                 start = parse_when(args.since)[0]
-                window = [c for c in found if c["seconds"] >= start and (stem is None or c["session"] == stem)]
+                window = [c for c in his if c["seconds"] >= start and (stem is None or c["session"] == stem)]
             for c in window:
                 show(c)
                 print("")
             print("window: from %s; transcripts read: %d%s; operator messages: %d"
                   % (iso_of(start) if start is not None else "the start of the session", len(files) - unread,
-                     " (%d without labels not read)" % unread if unread else "", len(window)))
+                     " (%d with another session's rows not read)" % unread if unread else "", len(window)))
             return 0
         if args.at is not None:
             s, suf = parse_when(args.at)
-            group = [c for c in found if c["seconds"] == s]
-            if suf is None:
-                hits = group
-            else:
-                hits = [c for c in group if c["id"] == "WR-%d-%d" % (s, suf)]
-                if not hits and len(group) == 1 and stem and group[0]["session"] == stem:
-                    hits = group  # a suffix on a second with one message numbers a ruling within that message
+            hits, within = at_id(found, args.at)
+            if not hits and stem and within and within[0]["session"] == stem:
+                hits = within  # a suffix on a second with one message numbers a ruling within that message
             if stem:
                 hits = [c for c in hits if c["session"] == stem]
             what = "at %s" % args.at
+            if not hits and (suf is None or not any(c["seconds"] == s for c in his)):
+                hits = [c for c in theirs if c["seconds"] == s]
         else:
-            hits = [c for c in found if args.quote in c["message"] and (stem is None or c["session"] == stem)]
+            hits = [c for c in his if args.quote in c["message"] and (stem is None or c["session"] == stem)] \
+                or [c for c in theirs if args.quote in c["message"]]
             what = "holding the quote" + (" in session %s" % stem if stem else "")
+        whose, hits = hits, [c for c in hits if not c.get("refused")]
         if not hits:
-            raise Refused("no operator message %s (only typed or queued prompts, a host's prompts and question-dialog answers count)%s"
-                          % (what, "; %d transcript(s) not read (no labels, or another session's rows)" % unread if unread else ""))
+            refuse_not_the_operators(whose, what)
+            raise Refused("no operator message %s was found%s" % (what, (
+                "; %d transcript(s) not read (they hold another session's rows)" % unread) if unread else ""))
         if len(hits) > 1:
             raise Refused("%d operator messages %s: %s; name one" % (len(hits), what, ", ".join(
                 '%s ("%s")' % (c["id"], " ".join(c["message"].split()[:8])) for c in hits)))
@@ -1030,9 +1176,7 @@ def cmd_find(root, args):
         if args.ask is not None:
             if args.at is None:
                 raise Refused("--ask needs --at")
-            s2, suf2 = parse_when(args.ask)
-            asks = [c for c in found if c["seconds"] == s2 and c["session"] == hits[0]["session"]
-                    and (suf2 is None or c["id"] == "WR-%d-%d" % (s2, suf2))]
+            asks = [c for c in at_id(found, args.ask)[0] if c["session"] == hits[0]["session"] and not c.get("refused")]
             if len(asks) != 1:
                 raise Refused("%d operator messages at %s in the ruling's session; the ask must be one" % (len(asks), args.ask))
             ask = asks[0]
@@ -1046,7 +1190,7 @@ def cmd_find(root, args):
             raise Refused("--ask fills a document: pass --fill")
         h = hits[0]
         complete(h)
-        named_ask = next((c["id"] for c in found if h.get("ask_row") is not None and c["transcript"] == h["transcript"]
+        named_ask = next((c["id"] for c in his if h.get("ask_row") is not None and c["transcript"] == h["transcript"]
                           and c["row"] == h["ask_row"] and c["provenance"] == "typed"), None)
         show(h, named_ask)
         return 0
