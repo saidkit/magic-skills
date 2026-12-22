@@ -6,6 +6,7 @@
   rulings.py check [<list|folder>]     check entry lines, links and arrows; ends with one result line
   rulings.py home <home>               exit 0 when a home opens, 1 when it does not
   rulings.py find ...                  read a session transcript (see `find --help`)
+  rulings.py unverified <document> ... fill a ruling document with words the lookup cannot confirm, and mark it so
 
 Options for every command: --root <dir>. Paths written in a list resolve from the root, else from the list's
 own folder. The root defaults to the git root of the current folder, else the current folder; no git is needed.
@@ -30,6 +31,7 @@ import os
 import subprocess
 import tempfile
 import sys
+import time
 
 LIST_NAME = "rulings.md"
 IGNORE_MARK = ".rulings-ignore"
@@ -458,6 +460,7 @@ def terse_warnings(path):
 SENT_BY_HAND = ("typed", "queued")  # labels of a person's prompt; none is needed
 LATER_FROM = 101  # first suffix of a later-counted message beside older ones
 QUESTION_TOOL = "AskUserQuestion"
+TOOL_OUTPUT = "tool output"
 
 
 class Refused(Exception):
@@ -548,25 +551,58 @@ def load(path):
     return out
 
 
-def strip_pasted(text):
-    """Text with every pasted block replaced by `[pasted text]` (pasted text is not the operator's typing). A block
-    closes only at the closing tag carrying its own id; a block with no such tag runs to the end of the text."""
+PASTE = "<pasted_content"
+
+
+def paste_blocks(text, as_before=False):
+    """[(start, content start, content end, end)] of the pasted blocks of a text. A block opens at a tag that carries
+    an id and closes only at the closing tag with the same id; one with no such tag runs to the end. A tag with no id
+    is text, and so is any tag inside a block or inside the citations a host appends. `as_before`: the blocks as they
+    were read when the ids already written were counted (a tag with no id opened one too)."""
     out, i = [], 0
     while True:
-        k = text.find("<pasted_content", i)
+        k = text.find(PASTE, i)
         if k < 0:
-            out.append(text[i:])
-            return "".join(out)
+            return out
+        c = -1 if as_before else text.find(CITATIONS, i, k)
+        e = text.find(CITATIONS_END, c) if c >= 0 else -1
+        if e >= 0:
+            i = e
+            continue
         g = text.find(">", k)
         head = text[k:g + 1] if g >= 0 else ""
         q = head.find('id="')
         pid = head[q + 4:head.find('"', q + 4)] if q >= 0 and head.find('"', q + 4) > 0 else None
-        out.append(text[i:k] + "[pasted text]")
+        if not pid and not as_before:
+            i = k + len(PASTE)
+            continue
         close = '</pasted_content id="%s">' % pid if pid else None
         e = text.find(close, g + 1) if (close and g >= 0) else -1
         if e < 0:
-            return "".join(out)
+            return out + [(k, g + 1 if g >= 0 else len(text), len(text), len(text))]
         i = e + len(close)
+        out.append((k, g + 1, e, i))
+
+
+def outside_pastes(text, as_before=False):
+    """The text, same length, with every pasted block blanked out by NULs: what a tag or an opening line is looked for
+    in, since a tag inside a paste is text."""
+    out, i = [], 0
+    for start, _, _, end in paste_blocks(text, as_before):
+        out.append(text[i:start] + "\0" * (end - start))
+        i = end
+    return "".join(out) + text[i:]
+
+
+def without_paste_tags(text):
+    """The text with the tags of its pasted blocks dropped, and the line break each tag stands on; the content stays."""
+    out, i = [], 0
+    for start, a, b, end in paste_blocks(text):
+        inner = text[a:b]
+        inner = inner[1:] if inner.startswith("\n") else inner
+        out.append(text[i:start] + (inner[:-1] if b < end and inner.endswith("\n") else inner))
+        i = end
+    return "".join(out) + text[i:]
 
 
 def message_text(row):
@@ -591,16 +627,21 @@ SKILL_COMMANDS = ("/magic:ruled", "/ruled")  # this skill's own slash commands
 
 
 def own_command_args(text):
-    """The arguments of this skill's own slash command row, else None (any other command row is refused)."""
+    """The arguments of this skill's own slash command row, paste tags included, else None (any other command row is
+    refused)."""
+    bare = outside_pastes(text)
     open_, close = "<command-name>", "</command-name>"
-    i = text.find(open_)
-    j = text.find(close, i + len(open_)) if i >= 0 else -1
-    if j < 0 or text.count(open_) != 1 or text[i + len(open_):j].strip() not in SKILL_COMMANDS:
+    i = bare.find(open_)
+    j = bare.find(close, i + len(open_)) if i >= 0 else -1
+    if j < 0 or bare.count(open_) != 1 or bare[i + len(open_):j].strip() not in SKILL_COMMANDS:
         return None
     a, b = "<command-args>", "</command-args>"
-    k = text.find(a)
-    m = text.find(b, k + len(a)) if k >= 0 else -1
-    return text[k + len(a):m].strip() if m >= 0 and text.count(a) == 1 else None
+    k = bare.find(a)
+    if k < 0 or bare.count(a) != 1:
+        return None
+    m = bare.find(b, k + len(a))
+    m = m if m >= 0 else text.rfind(b, k + len(a))  # an unclosed paste runs over the closing tag
+    return text[k + len(a):m].strip() if m >= 0 else None
 
 
 def tool_text(row):
@@ -658,42 +699,47 @@ def queued_message(row):
     return a if row.get("type") == "attachment" and isinstance(a, dict) and a.get("type") == "queued_command" else None
 
 
-CITATIONS = "<assistant_citations>"
+CITATIONS, CITATIONS_END = "<assistant_citations>", "</assistant_citations>"
 
 
 def split_citations(text):
-    """(the message, [the quoted excerpts]) of a comment on quoted replies, each `[<id>]` marker followed by the
-    operator's comment on that quote when it carries one; (text, []) for any other message."""
-    i = text.find(CITATIONS)
-    if i < 0:
-        return text, []
-    end = text.find("</assistant_citations>", i)
-    body = text[i + len(CITATIONS):end if end >= 0 else len(text)]
-    head = text[:i].rstrip()
-    tail = text[end + len("</assistant_citations>"):].strip() if end >= 0 else ""
-    if tail:  # words typed after the citations block are the operator's too
-        head = "%s\n%s" % (head, tail) if head else tail
-    try:
-        items = json.loads(body[body.index("["):body.rindex("]") + 1])
-    except ValueError:
-        return head, []
-    quotes = []
-    for x in items if isinstance(items, list) else []:
-        c = x.get("citation") if isinstance(x, dict) else None
-        if not isinstance(c, dict) or not isinstance(x.get("id"), str):
-            continue
-        mark = "[%s]" % x["id"]
-        if isinstance(c.get("text"), str):
-            quotes.append("%s %s" % (mark, c["text"].strip()))
-        if isinstance(c.get("comment"), str) and c["comment"].strip():
-            head = head.replace(mark, "%s %s" % (mark, c["comment"].strip()), 1) if mark in head \
-                else "%s\n%s %s" % (head, mark, c["comment"].strip())
-    return head, quotes
+    """(the message, [the quoted excerpts], whether it holds words of its own) of the operator's text: his pastes
+    without their tags and, for a comment on quoted replies, each `[<id>]` marker followed by his comment on that quote
+    when it carries one."""
+    bare = outside_pastes(text)
+    i = bare.find(CITATIONS)
+    head, quotes = text, []
+    end = bare.find(CITATIONS_END, i) if i >= 0 else -1
+    body = text[i + len(CITATIONS):end if end >= 0 else len(text)] if i >= 0 else ""
+    if "[" in body and "]" in body:  # else the tag is only named, and is text
+        head = text[:i].rstrip()
+        tail = text[end + len(CITATIONS_END):].strip() if end >= 0 else ""
+        if tail:  # words typed after the citations block are the operator's too
+            head = "%s\n%s" % (head, tail) if head else tail
+        try:
+            items = json.loads(body[body.index("["):body.rindex("]") + 1])
+        except ValueError:
+            items = []
+        for x in items if isinstance(items, list) else []:
+            c = x.get("citation") if isinstance(x, dict) else None
+            if not isinstance(c, dict) or not isinstance(x.get("id"), str):
+                continue
+            mark = "[%s]" % x["id"]
+            if isinstance(c.get("text"), str):
+                quotes.append("%s %s" % (mark, c["text"].strip()))
+            if isinstance(c.get("comment"), str) and c["comment"].strip():
+                k = outside_pastes(head).find(mark)
+                k = k + len(mark) if k >= 0 else -1
+                head = "%s %s%s" % (head[:k], c["comment"].strip(), head[k:]) if k >= 0 \
+                    else "%s\n%s %s" % (head, mark, c["comment"].strip())
+    own = any(not (w.startswith("[") and w.endswith("]")) for w in outside_pastes(head).split())
+    message = without_paste_tags(head)
+    return message, quotes, own and bool(message.strip())
 
 
 def not_the_operators(row, text, queued=None):
     """Why a row's text is not the operator's, by a mark in the record or the host's opening line; None when nothing
-    marks it. A missing label is no mark."""
+    marks it. A missing label is no mark, and nothing inside a paste is one."""
     held = queued or row
     origin = held.get("origin")
     kind = origin.get("kind") if isinstance(origin, dict) else origin
@@ -713,16 +759,18 @@ def not_the_operators(row, text, queued=None):
     by_hand = kind == "human" and row.get("promptSource") in SENT_BY_HAND
     if by_script(row) and not by_hand:
         return "a prompt a script sent"
-    if names_an_agent(text):
+    bare = outside_pastes(text)
+    if names_an_agent(bare):
         return "a message an agent sent, as its first line says"
-    if is_command(text):
+    if is_command(bare):
         return None if own_command_args(text) else "a command, not a message"
-    return None if by_hand else opening_mark(text)
+    return None if by_hand else opening_mark(bare)
 
 
 def read_message(row):
     """(the operator's text, None), (another's text, why it is not the operator's) or (None, None) for a row with no
-    message. A typed slash command counts only when it is this skill's own; its arguments are the message."""
+    message. A typed slash command counts only when it is this skill's own; its arguments are the message. The tags of
+    pastes and citations are still in the text: split_citations takes them out."""
     queued = queued_message(row)
     if queued:
         t = message_text({"message": {"content": queued.get("prompt")}})
@@ -730,7 +778,7 @@ def read_message(row):
         t = message_text(row)
         if t is None:
             t = tool_text(row)
-            return t, None if t is None else "tool output"
+            return t, None if t is None else TOOL_OUTPUT
     else:
         return None, None
     if t is None:
@@ -738,8 +786,7 @@ def read_message(row):
     why = not_the_operators(row, t, queued)
     if why:
         return t, why
-    t = strip_pasted(own_command_args(t) if is_command(t) else t)
-    return (None, None) if "pasted_content" in t else (t, None)
+    return own_command_args(t) if is_command(outside_pastes(t)) else t, None
 
 
 def operator_text(row):
@@ -767,7 +814,7 @@ def counted_before(row):
             return False
     elif not (hosted or source in SENT_BY_HAND):
         return False
-    return "pasted_content" not in strip_pasted(t)
+    return "pasted_content" not in outside_pastes(t, as_before=True)
 
 
 def dialog_answer(row, by_uuid):
@@ -864,8 +911,8 @@ def candidates(path):
         t, why = safe(read_message, r) or (None, None)
         before = labelled and bool(safe(counted_before, r))
         if t is not None and not why:
-            t, quotes = split_citations(t)
-            out.append(dict(base, provenance="typed", message=t, question=None, before=before,
+            t, quotes, own = split_citations(t)
+            out.append(dict(base, provenance="typed", message=t, question=None, before=before, own=own,
                             source=(queued_message(r) or {}).get("source_uuid"), queued=queued_message(r) is not None,
                             later=(rows_, i, by_uuid, "\n\n".join(quotes))))  # read only for a message shown
             continue
@@ -959,6 +1006,13 @@ def refuse_not_the_operators(rows_, what, more=""):
                       % (what, ", and ".join(whys), more))
 
 
+def refuse_no_words(c, name):
+    """Refuse a message of quotes only: it shows what the operator pointed at, not what he decided."""
+    if not c.get("own", True) or not c["message"].strip():
+        raise Refused("%s is quoted text only, no words of the operator's: type the ruling, or comment on the "
+                      "quote" % name)
+
+
 def session_files(pdir, session, newest_only, since=None):
     if session and "${" in session:  # an unsubstituted session variable: no session named
         session = None
@@ -993,7 +1047,7 @@ def session_files(pdir, session, newest_only, since=None):
 
 
 def parse_when(value):
-    """(seconds, suffix | None) from a WR-id, unix seconds or YYYY-MM-DD (UTC midnight)."""
+    """(seconds, suffix | None) from a WR-id, unix seconds, YYYY-MM-DD (UTC midnight) or YYYY-MM-DDTHH:MM[:SS]Z."""
     v = value.strip()
     if v.startswith("WR-"):
         p = parse_id(v)
@@ -1003,7 +1057,8 @@ def parse_when(value):
         return int(sec), (int(suf) if suf else None)
     if v.isascii() and v.isdigit() and len(v) == 10:
         return int(v), None
-    s = epoch(v + "T00:00:00") if len(v) == 10 else None
+    s = epoch(v + "T00:00:00") if len(v) == 10 else epoch(v[:-1] + ":00") if len(v) == 17 and v.endswith("Z") \
+        else epoch(v) if len(v) == 20 and v.endswith("Z") else None
     if s is None:
         raise Refused("not a time, id or date: %s" % value)
     return s, None
@@ -1028,10 +1083,25 @@ def show(c, ask=None):
     print(quote(c["message"]))
 
 
-PLACEHOLDERS = ("{{question}}", "{{message}}", "{{ask}}", "{{session}}", "{{provenance}}", "{{time}}")
+PLACEHOLDERS = ("{{question}}", "{{message}}", "{{ask}}", "{{session}}", "{{provenance}}", "{{time}}", "{{id}}")
+QUOTE_BULLET = "- Quote:"  # the header bullet that says whether a script found the operator's words
 
 
-def fill(doc, c, ask=None):
+def with_quote_bullet(body, verified):
+    """A skeleton whose header says whether its quote is verified: one bullet, below `- Provenance:` when there is
+    one, else above the first bullet, else above the first part."""
+    lines = body.split("\n")
+    end = next((k for k, ln in enumerate(lines) if heading2(ln) is not None), len(lines))
+    head = [ln for ln in lines[:end] if not ln.startswith(QUOTE_BULLET)]
+    bullet = "%s %s" % (QUOTE_BULLET, "verified" if verified else "not verified")
+    at = next((k + 1 for k, ln in enumerate(head) if ln.startswith("- Provenance:")), None)
+    if at is None:
+        at = next((k for k, ln in enumerate(head) if ln.startswith("- ")), None)
+    head[len(head) if at is None else at:at] = [bullet] if at is not None else [bullet, ""]
+    return "\n".join(head + lines[end:])
+
+
+def fill(doc, c, ask=None, verified=True):
     complete(c)
     try:
         with open(doc, encoding="utf-8") as f:
@@ -1041,11 +1111,16 @@ def fill(doc, c, ask=None):
     if "{{message}}" not in body:
         raise Refused("%s has no {{message}} placeholder" % doc)
     if ("{{ask}}" in body) != (ask is not None):
-        raise Refused("%s: an {{ask}} placeholder needs --ask <id of the ask>, and --ask needs the placeholder" % doc)
+        raise Refused("%s: an {{ask}} placeholder needs --ask %s, and --ask needs the placeholder"
+                      % (doc, "<id of the ask>" if verified else "<words of the ask>"))
+    if not verified and c["question"] and "{{question}}" not in body:
+        raise Refused("%s has no {{question}} placeholder for the question given" % doc)
+    body = with_quote_bullet(body, verified)
     values = {"{{question}}": quote(c["question"]) if c["question"] else "> (no question shown)",
               "{{message}}": quote(c["message"]), "{{ask}}": quote(ask["message"]) if ask else "",
               "{{session}}": c["session"],
-              "{{provenance}}": c["provenance"], "{{time}}": c["time"]}
+              "{{provenance}}": c["provenance"], "{{time}}": c["time"],
+              "{{id}}": c.get("id", "WR-%d" % c["seconds"])}
     out, i = [], 0
     while i < len(body):  # one pass: text put in is never scanned again
         hit = next((p for p in PLACEHOLDERS if body.startswith(p, i)), None)
@@ -1166,12 +1241,7 @@ def cmd_find(root, args):
         if len(hits) > 1:
             raise Refused("%d operator messages %s: %s; name one" % (len(hits), what, ", ".join(
                 '%s ("%s")' % (c["id"], " ".join(c["message"].split()[:8])) for c in hits)))
-        if not hits[0]["message"].replace("[pasted text]", "").strip():
-            raise Refused("%s is pasted text only, not the operator's typing: type the ruling, or answer it in a "
-                          "question dialog" % hits[0]["id"])
-        if not [w for w in hits[0]["message"].split() if not (w.startswith("[") and w.endswith("]"))]:
-            raise Refused("%s is quoted text only, no words of the operator's: type the ruling, or comment on the "
-                          "quote" % hits[0]["id"])
+        refuse_no_words(hits[0], hits[0]["id"])
         ask = None
         if args.ask is not None:
             if args.at is None:
@@ -1194,6 +1264,142 @@ def cmd_find(root, args):
                           and c["row"] == h["ask_row"] and c["provenance"] == "typed"), None)
         show(h, named_ask)
         return 0
+    except Refused as e:
+        print("refused: %s" % e)
+        return 3
+
+
+# --- words the lookup cannot confirm --------------------------------------------------------------------
+
+ASSISTANT = "the assistant's own text"
+SEARCHED_WORDS = 4  # fewer words are compared with a whole text, not looked for inside one
+
+
+def now():
+    return int(time.time())
+
+
+def holds(text, words):
+    """True when a recorded text is these words, or holds them when they are enough words to tell; spacing is ignored."""
+    a, b = " ".join(words.split()), " ".join(text.split())
+    return a == b or (len(a.split()) >= SEARCHED_WORDS and a in b)
+
+
+def assistant_texts(path):
+    """What the assistant wrote in a transcript: its replies, and the questions and options of its question dialogs."""
+    out = []
+    for r in load(path):
+        if r.get("type") != "assistant":
+            continue
+        out.append(safe(message_text, r))
+        for x in safe(lambda: list(r["message"]["content"])) or []:
+            if isinstance(x, dict) and x.get("type") == "tool_use" and x.get("name") == QUESTION_TOOL:
+                for q in safe(lambda: list(x["input"]["questions"])) or []:
+                    for part in [q] + (safe(lambda: list(q["options"])) or []):
+                        out.extend(part.get(k) for k in ("question", "label", "description") if isinstance(part, dict))
+    return [{"message": t, "refused": ASSISTANT} for t in out if isinstance(t, str) and t]
+
+
+def recorded(root, args):
+    """(the operator's messages and the texts that are not his, the assistant's texts, why the session record was not
+    read | None): the named session only, else every transcript."""
+    try:
+        stem = session_stem(args.session)
+        files = session_files(project_dir(args.project_dir, root, stem), args.session, False)
+    except Refused as e:
+        return [], [], str(e)
+    found, theirs, why = [], [], None
+    for p in files:
+        try:
+            found.extend(candidates(p))
+            theirs.extend(assistant_texts(p))
+        except Refused as e:
+            why = str(e)
+    return number(one_per_message(found, stem)), theirs, None if found else why
+
+
+def own_words(given, name):
+    """(the operator's words in a text given, the excerpts it comments on); refuse what is not his by its own marks,
+    and quotes only."""
+    text, why = read_message({"type": "user", "message": {"content": given}})
+    refuse_not_the_operators([{"refused": why}], name)
+    words, quotes, own = split_citations(text)
+    refuse_no_words({"message": words, "own": own}, "the text %s" % name)
+    return words, quotes
+
+
+def refuse_theirs(found, theirs, words, name, listed):
+    """Refuse words that stand in the session record only in texts that are not the operator's. The words of a line
+    already in a list were printed before, so tool output and the assistant's text say nothing about them."""
+    hits = [c for c in found + theirs if holds(c["message"], words)]
+    if all(c.get("refused") for c in hits):
+        refuse_not_the_operators([c for c in hits if not (listed and c["refused"] in (TOOL_OUTPUT, ASSISTANT))], name,
+                                 "; ask the operator to send it as a message of his own")
+
+
+def taken_ids(root, doc):
+    """The ids of the lists under the root and in the document's folder, and of the other documents beside it, whose
+    lines may not be written yet."""
+    folder = os.path.dirname(os.path.abspath(doc))
+    wide = {os.path.realpath(real_home()), os.path.realpath(os.sep)}  # too wide to walk for a list
+    lists = [os.path.join(folder, LIST_NAME)] + (walk(root, True)[0] if os.path.realpath(root) not in wide else [])
+    out = {m["id"] for _, _, _, m in rows(lists) if isinstance(m, dict)}
+    for name in os.listdir(folder) if os.path.isdir(folder) else []:
+        if DOC_TAG in name and name.endswith(".md") and name != os.path.basename(doc):
+            for ln in read_lines(os.path.join(folder, name)) or []:
+                if heading2(ln) is not None:
+                    break
+                if ln.startswith("- Ruled by:"):
+                    out |= {p[0] for p in map(parse_id, ln.replace(",", " ").split()) if p}
+    return out
+
+
+def free_id(seconds, taken):
+    """`WR-<seconds>`, or with the suffix after the highest one taken; an id with no suffix is the first."""
+    used = [parse_when(t)[1] or 1 for t in taken if id_seconds(t) == seconds]
+    return "WR-%d-%d" % (seconds, max(used) + 1) if used else "WR-%d" % seconds
+
+
+def cmd_unverified(root, args):
+    """Fill a ruling document with the operator's words as the conversation shows them, marked as not verified. Needs no
+    transcript; one that can be read is searched first, so words that are not his, or that `find` can quote, are
+    refused."""
+    try:
+        given = [args.message, args.question, args.ask]
+        if given.count("-") > 1:
+            raise Refused("only one of --message, --question and --ask can be read from standard input (`-`)")
+        message, question, ask = [sys.stdin.read().strip("\n") if v == "-" else v for v in given]
+        words, quotes = own_words(message, "given")
+        ask = own_words(ask, "given as the ask")[0] if ask is not None else None
+        written = args.at is not None and args.at.strip().startswith("WR-")  # the id of a line already in a list
+        seconds = parse_when(args.at)[0] if args.at is not None else now()
+        beside = os.path.join(os.path.dirname(os.path.abspath(args.document)), LIST_NAME)
+        if written and args.at.strip() not in {m["id"] for _, _, _, m in rows([beside]) if isinstance(m, dict)}:
+            raise Refused("%s is on no line of %s: name the time instead, and the id is made from it"
+                          % (args.at.strip(), shown(beside)))
+        found, theirs, unread = recorded(root, args)
+        his = [c for c in found if not c.get("refused") and holds(c["message"], words)]
+        if written:
+            hits, within = at_id(found, args.at)
+            his += [c for c in hits or within if not c.get("refused") and all(c is not x for x in his)]
+        if his and args.provenance != "stated-outside":
+            raise Refused("the lookup finds the operator's message, so its quote can be verified: %s; use `find --at <id> "
+                          "--fill %s`" % (", ".join(c["id"] for c in his[:5]), args.document))
+        refuse_theirs(found, theirs, words, "given", written)
+        if ask is not None:
+            refuse_theirs(found, theirs, ask, "given as the ask", False)
+        rid = args.at.strip() if written else free_id(seconds, taken_ids(root, args.document))
+        stem = session_stem(args.session)
+        c = {"id": rid, "seconds": seconds, "time": iso_of(seconds), "message": words,
+             "session": stem if stem and found else "not recorded",
+             "provenance": args.provenance or ("typed" if found else "stated-outside"),
+             "question": without_paste_tags(question) if question else "\n\n".join(quotes)}
+        fill(args.document, c, {"message": ask} if ask is not None else None, verified=False)
+        for k in ("id", "session", "time", "provenance"):
+            print("%s: %s" % (k, c[k]))
+        print("quote: not verified (%s)" % (unread or "no message of the operator's in the %s holds these words"
+                                            % ("session " + stem if stem else "transcripts of this project")))
+        return 0  # the words are not printed: tool output is searched on the next run
     except Refused as e:
         print("refused: %s" % e)
         return 3
@@ -1320,7 +1526,7 @@ def cmd_home(root, home):
 
 def kept_parts(text):
     """What a tidy may not change: every line of an attribution part, every quote-looking line anywhere, and the
-    Ruled by / Provenance / Replaces / Standing bullets. Lines are compared exactly, end of line included."""
+    Ruled by / Provenance / Quote / Replaces / Standing bullets. Lines are compared exactly, end of line included."""
     out, cur = [], None
     for ln in text.split("\n"):
         h = heading2(ln)
@@ -1331,7 +1537,7 @@ def kept_parts(text):
             continue
         if cur in ATTRIBUTION_PARTS or ln.lstrip().startswith(">"):
             out.append((cur, ln))
-        elif ln.startswith(("- Ruled by:", "- Provenance:", "- Replaces:", "- Standing:")):
+        elif ln.startswith(("- Ruled by:", "- Provenance:", "- Replaces:", "- Standing:", QUOTE_BULLET)):
             out.append(("header", ln))
     while out and out[-1][1].strip() == "" and out[-1][0] != "heading":  # trailing blank lines of the last part
         out.pop()
@@ -1418,6 +1624,18 @@ def main(argv=None):
     fp.add_argument("--project-dir", help="the folder holding the transcripts")
     fp.add_argument("--fill", help="a ruling document whose placeholders take the quotes")
     fp.add_argument("--ask", help="WR-id of the operator's earlier ask, quoted into {{ask}} (with --at and --fill)")
+    up = sub.add_parser("unverified", parents=[common], help="fill a ruling document with words the lookup cannot confirm")
+    up.add_argument("document", help="a ruling document whose placeholders take the words; its header gets the mark")
+    up.add_argument("--message", required=True, help="the operator's words as the conversation shows them; `-` reads"
+                                                     " them from standard input")
+    up.add_argument("--question", help="the question he answered, for {{question}} (or `-`)")
+    up.add_argument("--ask", help="his earlier ask, for {{ask}} (or `-`)")
+    up.add_argument("--at", help="when he said it: unix seconds, YYYY-MM-DD or YYYY-MM-DDTHH:MM[:SS]Z (UTC), default now;"
+                                 " a WR-id already in a list is kept as it is")
+    up.add_argument("--session", help="the session to search first; no other is read then")
+    up.add_argument("--project-dir", help="the folder holding the transcripts")
+    up.add_argument("--provenance", choices=("typed", "dialog", "stated-outside"),
+                    help="default: typed, or stated-outside when there is no session record")
     args = ap.parse_args(argv)
     root = root_dir(getattr(args, "root", None))
     if args.cmd == "list":
@@ -1428,6 +1646,8 @@ def main(argv=None):
         return cmd_home(root, args.home)
     if args.cmd == "find":
         return cmd_find(root, args)
+    if args.cmd == "unverified":
+        return cmd_unverified(root, args)
     if args.cmd == "tidy":
         return cmd_tidy(root, args.document, args.draft)
     return cmd_check(root, args.target)
