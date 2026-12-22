@@ -7,6 +7,7 @@
   rulings.py home <home>               exit 0 when a home opens, 1 when it does not
   rulings.py find ...                  read a session transcript (see `find --help`)
   rulings.py unverified <document> ... fill a ruling document with words the lookup cannot confirm, and mark it so
+  rulings.py edit <list|folder> <id> --text <words> ...  change a ruling in its line and its document, or in neither
 
 Options for every command: --root <dir>. Paths written in a list resolve from the root, else from the list's
 own folder. The root defaults to the git root of the current folder, else the current folder; no git is needed.
@@ -23,7 +24,8 @@ and, once marked, ` -> <home>[, <home>]` on `landed` or ` -> <WR-id>` on `supers
 ruling is its evidence: every item is a path (an optional `:12`, `:12-18` or `:12 to :18`, an optional `#anchor`;
 a backticked path may carry a label) and every path must open. A bracket inside the text is text. An entry the
 grammar does not read (a broken id, no status, an arrow not written ` -> `, an evidence item that is not a path,
-or a bulleted line that starts like an entry) is MALFORMED and fails the check.
+or a bulleted line that starts like an entry) is MALFORMED and fails the check. Any other bullet or numbered line of a
+file named `rulings.md` is a hand-written line: `list` and `check` show it with what is wrong and the id it would take.
 """
 import argparse
 import json
@@ -42,7 +44,8 @@ POINT_LIMIT = 100
 PROPOSAL_LIMIT = 500  # a longer question is written as points
 SECTION_WORDS = (("If it turns out wrong", 12), ("Not settled", 10))
 QUESTION_WORDS = 12
-DOC_PARTS = ("The question", "The operator's ask", "The operator's message", "The ruling", "Evidence",
+EDIT_PART = "The edit"  # quotes the messages that ordered a change of the ruling
+DOC_PARTS = ("The question", "The operator's ask", "The operator's message", EDIT_PART, "The ruling", "Evidence",
              "If it turns out wrong", "Not settled")
 ROLE_WORDS = ("operator", "pm", "assistant", "user")  # <who> names a person; these name a role
 DOC_TAG = "-ruling-"
@@ -94,7 +97,28 @@ def is_list(path):
     return False
 
 
-def walk(top, honour_top_marker):
+def hand_bullet(line):
+    """(the bullet, the text after it) of a top-level bullet or numbered line that is no attempted entry, else None."""
+    if entry_like(line):
+        return None
+    k = 1 if line[:1] in ("-", "*", "+") else 0
+    if not k:
+        while line[k:k + 1].isascii() and line[k:k + 1].isdigit():
+            k += 1
+        k = k + 1 if k and line[k:k + 1] in (".", ")") else 0
+    return (line[:k], line[k:].strip()) if k and line[k:k + 1] in (" ", "\t") and line[k:].strip() else None
+
+
+def has_hand_lines(path):
+    return os.path.basename(path) == LIST_NAME and any(hand_bullet(ln) for ln in read_lines(path) or [])
+
+
+def is_shown(path):
+    """A list, or a file named as one that holds hand-written lines."""
+    return is_list(path) or has_hand_lines(path)
+
+
+def walk(top, honour_top_marker, pick=is_list):
     """Lists under top and the folders skipped by a marker. Symbolic links are not followed."""
     lists, skipped = [], []
     for d, dirs, files in os.walk(top):
@@ -105,19 +129,19 @@ def walk(top, honour_top_marker):
             continue
         if LIST_NAME in files:
             p = os.path.join(d, LIST_NAME)
-            if not os.path.islink(p) and is_list(p):
+            if not os.path.islink(p) and pick(p):
                 lists.append(p)
     return lists, skipped
 
 
-def select(target):
+def select(target, pick=is_list):
     """(lists, skipped) for a named target or, with none, the current folder's tree."""
     if target is None:
-        return walk(os.getcwd(), True)
+        return walk(os.getcwd(), True, pick)
     if os.path.isdir(target):
-        return walk(target, False)
+        return walk(target, False, pick)
     if os.path.isfile(target):
-        return ([target] if is_list(target) else []), []
+        return ([target] if pick(target) else []), []
     return [], []
 
 
@@ -319,7 +343,7 @@ def in_folder(root, list_path, link):
 
 UNASKED = "Stated by the operator, unasked."
 ASK_PART = "The operator's ask"  # the operator asked, the assistant proposed, the operator ruled
-ATTRIBUTION_PARTS = ("The question", ASK_PART, "The operator's message")
+ATTRIBUTION_PARTS = ("The question", ASK_PART, "The operator's message", EDIT_PART)
 # Rulings recorded before 2026-10-02 (UTC) predate the rule that a document's two attribution parts hold only quotes;
 # their documents are never rewritten, so text outside those quotes only warns. Later rulings FAIL on it.
 ATTRIBUTION_FROM = 1790899200
@@ -354,7 +378,7 @@ def points_line(s, unverified):
 
 
 def attribution_errors(path):
-    """Text written outside the block quotes of the two attribution parts, or a part missing. The unasked line is
+    """Text written outside the block quotes of the attribution parts, or one of the first two missing. The unasked line is
     allowed, and so is a long question's shape: the fixed line, then its points, nothing after them."""
     out, cur, seen, quoted = [], None, set(), set()
     points = None  # points read under the fixed line
@@ -1257,6 +1281,7 @@ def show(c, ask=None):
 
 
 PLACEHOLDERS = ("{{question}}", "{{message}}", "{{ask}}", "{{session}}", "{{provenance}}", "{{time}}", "{{id}}")
+EDITED_BULLET = "- Edited:"  # one header bullet per change of the ruling
 QUOTE_BULLET = "- Quote:"  # the header bullet that says whether a script found the operator's words
 
 
@@ -1349,54 +1374,94 @@ def session_stem(session):
     return b[:-len(".jsonl")] if b.endswith(".jsonl") else b
 
 
+def gather(root, args):
+    """(every message read, numbered; the transcripts; how many were not read; the named session | None; the project's
+    folder) for the options of a lookup."""
+    stem = session_stem(args.session)
+    pdir = project_dir(args.project_dir, root, stem)
+    named = session_files(pdir, args.session, False) if stem else []
+    try:
+        files = session_files(pdir, None, False)  # every transcript: ids are numbered across the whole project
+    except Refused:
+        if not named:
+            raise
+        files = []
+    real = {os.path.realpath(p) for p in files}
+    files += [p for p in named if os.path.realpath(p) not in real]
+    named = [next((f for f in files if os.path.realpath(f) == os.path.realpath(p)), p) for p in named]
+    read = {}
+    if named and args.since is None:  # the named session first; others only when they can hold the found second
+        read[named[0]] = candidates(named[0])
+        if args.at is not None:
+            secs = [parse_when(args.at)[0]]
+        else:
+            held = [c for c in read[named[0]] if args.quote in c["message"]]
+            secs = [c["seconds"] for c in held if not c.get("refused")]
+        others = [p for p in files if p not in named]
+        if not secs:  # only for a quote: with --at, secs is never empty
+            names = [os.path.basename(p)[:-len(".jsonl")] for p in reversed(others)]  # newest first
+            what = "holding the quote in session %s" % stem
+            more = "; not read: %d other transcript(s)%s" % (
+                len(names), ", newest first: " + ", ".join(names[:5]) + (", ..." if len(names) > 5 else "")
+                if names else "")
+            refuse_not_the_operators(held, what, more if names else "", "name the session that holds his own message "
+                                     "with --session, or ask the operator to send it as a message of his own")
+            raise Refused("no operator message %s%s" % (what, more), "name the session that holds it with --session, "
+                          "or " + QUOTE_UNVERIFIED)
+        files = named + [p for p in others if os.path.getmtime(p) >= min(secs)]
+    found, unread = [], 0
+    for p in files:
+        try:
+            found.extend(read[p] if p in read else candidates(p))
+        except Refused:
+            if stem and p in named:
+                raise
+            unread += 1  # an untrusted transcript is never read, and never guessed from
+    return number(one_per_message(found, stem)), files, unread, stem, pdir
+
+
+def one_message(args, found, unread, stem):
+    """The one message of the operator's that --at or --quote names; anything else is refused."""
+    theirs = [c for c in found if c.get("refused") and (stem is None or c["session"] == stem)]
+    his = [c for c in found if not c.get("refused")]
+    within = []
+    if args.at is not None:
+        s, suf = parse_when(args.at)
+        hits, within = at_id(found, args.at)
+        if within and stem and within[0]["session"] == stem:
+            hits = [dict(within[0], id=args.at.strip())]  # a further ruling keeps its own id
+        if stem:
+            hits = [c for c in hits if c["session"] == stem]
+        what = "at %s" % args.at
+        if not hits and (suf is None or not any(c["seconds"] == s for c in his)):
+            hits = [c for c in theirs if c["seconds"] == s]
+    else:
+        hits = [c for c in his if args.quote in c["message"] and (stem is None or c["session"] == stem)] \
+            or [c for c in theirs if args.quote in c["message"]]
+        what = "holding the quote" + (" in session %s" % stem if stem else "")
+    whose, hits = hits, [c for c in hits if not c.get("refused")]
+    if not hits:
+        refuse_not_the_operators(whose, what)
+        if args.at is not None and within and not stem:
+            raise Refused("%s is a further ruling of the message %s, which is read only in its named session"
+                          % (args.at, within[0]["id"]), "pass --session %s" % within[0]["session"])
+        raise Refused("no operator message %s was found%s" % (what, (
+            "; %d transcript(s) not read (they hold another session's rows)" % unread) if unread else ""),
+                      ("look for the message by his words with --quote, or " if args.at is not None else
+                       "copy fewer words, exactly as he wrote them, or ") + QUOTE_UNVERIFIED)
+    if len(hits) > 1:
+        raise Refused("%d operator messages %s: %s" % (len(hits), what, ", ".join(
+            '%s ("%s")' % (c["id"], " ".join(c["message"].split()[:8])) for c in hits)), "name one with --at <id>")
+    refuse_no_words(hits[0], hits[0]["id"])
+    return hits[0]
+
+
 def cmd_find(root, args):
     try:
         if args.since is not None and (args.question is not None or args.ruling is not None):
             raise Refused("--question and --ruling are about one message, and --since lists many",
                           "name the message with --at <id>")
-        stem = session_stem(args.session)
-        pdir = project_dir(args.project_dir, root, stem)
-        named = session_files(pdir, args.session, False) if stem else []
-        try:
-            files = session_files(pdir, None, False)  # every transcript: ids are numbered across the whole project
-        except Refused:
-            if not named:
-                raise
-            files = []
-        real = {os.path.realpath(p) for p in files}
-        files += [p for p in named if os.path.realpath(p) not in real]
-        named = [next((f for f in files if os.path.realpath(f) == os.path.realpath(p)), p) for p in named]
-        read = {}
-        if named and args.since is None:  # the named session first; others only when they can hold the found second
-            read[named[0]] = candidates(named[0])
-            if args.at is not None:
-                secs = [parse_when(args.at)[0]]
-            else:
-                held = [c for c in read[named[0]] if args.quote in c["message"]]
-                secs = [c["seconds"] for c in held if not c.get("refused")]
-            others = [p for p in files if p not in named]
-            if not secs:  # only for a quote: with --at, secs is never empty
-                names = [os.path.basename(p)[:-len(".jsonl")] for p in reversed(others)]  # newest first
-                what = "holding the quote in session %s" % stem
-                more = "; not read: %d other transcript(s)%s" % (
-                    len(names), ", newest first: " + ", ".join(names[:5]) + (", ..." if len(names) > 5 else "")
-                    if names else "")
-                refuse_not_the_operators(held, what, more if names else "", "name the session that holds his own message "
-                                         "with --session, or ask the operator to send it as a message of his own")
-                raise Refused("no operator message %s%s" % (what, more), "name the session that holds it with --session, "
-                              "or " + QUOTE_UNVERIFIED)
-            files = named + [p for p in others if os.path.getmtime(p) >= min(secs)]
-        found, unread = [], 0
-        for p in files:
-            try:
-                found.extend(read[p] if p in read else candidates(p))
-            except Refused:
-                if stem and p in named:
-                    raise
-                unread += 1  # an untrusted transcript is never read, and never guessed from
-        found = one_per_message(found, stem)
-        number(found)
-        theirs = [c for c in found if c.get("refused") and (stem is None or c["session"] == stem)]
+        found, files, unread, stem, pdir = gather(root, args)
         his = [c for c in found if not c.get("refused")]
         if args.since is not None:
             if args.since == "session":
@@ -1416,42 +1481,15 @@ def cmd_find(root, args):
                   % (iso_of(start) if start is not None else "the start of the session", len(files) - unread,
                      " (%d with another session's rows not read)" % unread if unread else "", len(window)))
             return 0
-        if args.at is not None:
-            s, suf = parse_when(args.at)
-            hits, within = at_id(found, args.at)
-            if within and stem and within[0]["session"] == stem:
-                hits = [dict(within[0], id=args.at.strip())]  # a further ruling keeps its own id
-            if stem:
-                hits = [c for c in hits if c["session"] == stem]
-            what = "at %s" % args.at
-            if not hits and (suf is None or not any(c["seconds"] == s for c in his)):
-                hits = [c for c in theirs if c["seconds"] == s]
-        else:
-            hits = [c for c in his if args.quote in c["message"] and (stem is None or c["session"] == stem)] \
-                or [c for c in theirs if args.quote in c["message"]]
-            what = "holding the quote" + (" in session %s" % stem if stem else "")
-        whose, hits = hits, [c for c in hits if not c.get("refused")]
-        if not hits:
-            refuse_not_the_operators(whose, what)
-            if args.at is not None and within and not stem:
-                raise Refused("%s is a further ruling of the message %s, which is read only in its named session"
-                              % (args.at, within[0]["id"]), "pass --session %s" % within[0]["session"])
-            raise Refused("no operator message %s was found%s" % (what, (
-                "; %d transcript(s) not read (they hold another session's rows)" % unread) if unread else ""),
-                          ("look for the message by his words with --quote, or " if args.at is not None else
-                           "copy fewer words, exactly as he wrote them, or ") + QUOTE_UNVERIFIED)
-        if len(hits) > 1:
-            raise Refused("%d operator messages %s: %s" % (len(hits), what, ", ".join(
-                '%s ("%s")' % (c["id"], " ".join(c["message"].split()[:8])) for c in hits)), "name one with --at <id>")
-        refuse_no_words(hits[0], hits[0]["id"])
+        hit = one_message(args, found, unread, stem)
         if args.ruling is not None:
-            hits[0]["id"] = ruling_id(hits[0], args.ruling)
+            hit["id"] = ruling_id(hit, args.ruling)
         ask = None
         if args.ask is not None:
             if args.at is None:
                 raise Refused("--ask needs --at", "name the ruling with --at <id> and not with --quote")
             asks = [c for part in at_id(found, args.ask) for c in part
-                    if c["session"] == hits[0]["session"] and not c.get("refused")]
+                    if c["session"] == hit["session"] and not c.get("refused")]
             if len(asks) != 1:
                 raise Refused("%d operator messages at %s in the ruling's session; the ask must be one" % (len(asks), args.ask),
                               "name the ask by its own id" if asks else "find the ask with --quote and pass its id")
@@ -1459,18 +1497,17 @@ def cmd_find(root, args):
             if ask["provenance"] == "dialog":
                 raise Refused("the ask %s is a dialog answer, not a message that asked for a proposal" % ask["id"],
                               "leave --ask out, and quote the question or write the ruling as unasked")
-            if time_key(ask["time"]) >= time_key(hits[0]["time"]):
-                raise Refused("the ask %s is not before the ruling %s" % (ask["id"], hits[0]["id"]),
+            if time_key(ask["time"]) >= time_key(hit["time"]):
+                raise Refused("the ask %s is not before the ruling %s" % (ask["id"], hit["id"]),
                               "name the earlier message that asked for the proposal")
-        h = hits[0]
-        complete(h, args.question)
+        complete(hit, args.question)
         if args.fill:
-            fill(args.fill, h, ask)
+            fill(args.fill, hit, ask)
         elif ask is not None:
             raise Refused("--ask fills a document", "pass --fill <document> too")
-        named_ask = next((c["id"] for c in his if h.get("ask_row") is not None and c["transcript"] == h["transcript"]
-                          and c["row"] == h["ask_row"] and c["provenance"] == "typed"), None)
-        show(h, named_ask)
+        named_ask = next((c["id"] for c in his if hit.get("ask_row") is not None and c["transcript"] == hit["transcript"]
+                          and c["row"] == hit["ask_row"] and c["provenance"] == "typed"), None)
+        show(hit, named_ask)
         return 0
     except Refused as e:
         print("refused: %s" % e)
@@ -1544,13 +1581,19 @@ def refuse_theirs(found, theirs, words, name, listed):
         refuse_not_the_operators([c for c in hits if not (listed and c["refused"] in (TOOL_OUTPUT, ASSISTANT))], name)
 
 
-def taken_ids(root, doc):
-    """The ids of the lists under the root and in the document's folder, and of the other documents beside it, whose
-    lines may not be written yet."""
-    folder = os.path.dirname(os.path.abspath(doc))
+def ids_under(root):
+    """The ids of the lists under the root, a file whose first bullet is hand-written included."""
     wide = {os.path.realpath(real_home()), os.path.realpath(os.sep)}  # too wide to walk for a list
-    lists = [os.path.join(folder, LIST_NAME)] + (walk(root, True)[0] if os.path.realpath(root) not in wide else [])
-    out = {m["id"] for _, _, _, m in rows(lists) if isinstance(m, dict)}
+    lists = walk(root, True, os.path.isfile)[0] if os.path.realpath(root) not in wide else []
+    return {m["id"] for _, _, _, m in rows(lists) if isinstance(m, dict)}
+
+
+def taken_ids(root, doc, under=None):
+    """The ids of the lists under the root and in the document's folder, and of the other documents beside it, whose
+    lines may not be written yet. `under`: the root's ids, when already read."""
+    folder = os.path.dirname(os.path.abspath(doc))
+    out = {m["id"] for _, _, _, m in rows([os.path.join(folder, LIST_NAME)]) if isinstance(m, dict)}
+    out |= ids_under(root) if under is None else under
     for name in os.listdir(folder) if os.path.isdir(folder) else []:
         if DOC_TAG in name and name.endswith(".md") and name != os.path.basename(doc):
             for ln in read_lines(os.path.join(folder, name)) or []:
@@ -1615,14 +1658,407 @@ def cmd_unverified(root, args):
         return 3
 
 
+# --- a change the operator ordered ------------------------------------------------------------------------
+
+EDIT_UNVERIFIED = "pass his words with --by-words, which quotes them as not verified"
+TOPIC_WORDS = 5
+
+
+def read_text(path):
+    try:
+        with open(path, "rb") as f:
+            return f.read().decode("utf-8")
+    except (OSError, UnicodeDecodeError) as e:
+        raise Refused("cannot read %s: %s" % (shown(path), e), "make it a readable UTF-8 file, then run the command again")
+
+
+def write_both(first, second):
+    """Write two files, (path, text) each, or neither: when the second write fails, the first is put back, or removed
+    when it is new."""
+    made = []
+
+    def beside(path, data, mode):
+        fd, tmp = tempfile.mkstemp(prefix=".edit-", dir=os.path.dirname(path))
+        made.append(tmp)
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+        os.chmod(tmp, mode)
+        return tmp
+
+    try:
+        mode = os.stat(second[0]).st_mode & 0o7777
+        old = None
+        if os.path.exists(first[0]):
+            mode_first = os.stat(first[0]).st_mode & 0o7777
+            with open(first[0], "rb") as f:
+                old = beside(first[0], f.read(), mode_first)
+        new = [beside(p, text.encode("utf-8"), mode_first if p == first[0] and old else mode)
+               for p, text in (first, second)]
+        os.replace(new[0], first[0])
+        try:
+            os.replace(new[1], second[0])
+        except OSError:
+            if old:
+                os.replace(old, first[0])
+            else:
+                os.remove(first[0])
+            raise
+    except OSError as e:
+        raise Refused("cannot write (%s)" % e, "make the folder writable, then run the command again")
+    finally:
+        for tmp in made:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+
+
+def line_of(text, rid, name):
+    """(index, line, entry) of the one line that holds an id."""
+    hits = []
+    for k, raw in enumerate(text.split("\n")):
+        ln = raw.rstrip("\r").lstrip("\ufeff")
+        try:
+            m = parse_entry(ln)
+        except Malformed:
+            continue
+        if m and m["id"] == rid:
+            hits.append((k, ln, m))
+    if len(hits) != 1:
+        raise Refused("%s is on %d lines of %s" % (rid, len(hits), name), "give each ruling its own id first" if hits else
+                      "take the id from `rulings.py list %s`" % name)
+    return hits[0]
+
+
+def line_parts(ln, m):
+    """(up to the text, what the evidence bracket holds, the arrow and after) of a list line, as written."""
+    k = ln.index(", %s: " % m["status"], 2 + len(m["id"])) + len(m["status"]) + 4
+    head, rest = ln[:k], ln[k:]
+    a = rest.rfind(" -> ") if m["arrow"] is not None else -1
+    rest, tail = (rest[:a], rest[a:]) if a >= 0 else (rest, "")
+    return head, rest.rstrip()[len(final_bracket(rest)[0]):].strip()[1:-1] if m["links"] else "", tail
+
+
+def line_with(ln, m, text, link=None):
+    """A list line with another text, and a document put first in its brackets; the rest is kept as it is."""
+    head, evidence, tail = line_parts(ln, m)
+    items = ", ".join(x for x in (link, evidence) if x)
+    new = "%s%s%s%s" % (head, text, " [%s]" % items if items else "", tail)
+    want = dict(m, text=text, links=([path_of(link)] if link else []) + m["links"])
+    try:
+        same = parse_entry(new) == want
+    except Malformed:
+        same = False
+    if not same:
+        raise Refused("with this text the line would not read as the same ruling: %s" % new,
+                      "leave brackets at the end and ' -> ' out of the text")
+    return new
+
+
+def edited_document(old, text, points, bullet, words, name):
+    """(a ruling document with a new title and points, an edited bullet and one more quote, every other line kept;
+    whether its ruling changes)."""
+    end = "\r" if "\r\n" in old else ""
+    lines = old.split("\n")
+    heads = [(k, heading2(ln.rstrip("\r"))) for k, ln in enumerate(lines)]
+    heads = [(k, h) for k, h in heads if h is not None]
+    top = heads[0][0] if heads else len(lines)
+    title = [k for k in range(top) if lines[k].lstrip("\ufeff").startswith("# Ruling ") and ": " in lines[k]]
+    part = [k for k, h in heads if h == "The ruling"]
+    if len(title) != 1 or len(part) != 1:
+        raise Refused("%s has no single `# Ruling <number>: <title>` and `## The ruling`" % name,
+                      "bring it to the document shape with `rulings.py tidy`")
+    a = part[0]
+    b = next((k for k, _ in heads if k > a), len(lines))
+    was = [ln.strip() for ln in lines[a + 1:b] if ln.strip()]
+    loose = [x for x in was if not (x.partition(". ")[1] and x.partition(". ")[0].isascii() and x.partition(". ")[0].isdigit())]
+    if loose:
+        raise Refused("the ruling in %s holds a line that is not a numbered point, which the edit would drop: %s"
+                      % (name, loose[0][:60]), "bring it to numbered points with `rulings.py tidy`")
+    if points is None:
+        if len(was) != 1 or not was[0].startswith("1. "):
+            raise Refused("the ruling in %s holds %d lines, and one text would replace them all" % (name, len(was)),
+                          "pass every point of the ruling as it now reads, one --point each")
+        points = [text]
+    now_points = ["%d. %s" % (n, p) for n, p in enumerate(points, 1)]
+    new_title = lines[title[0]].split(": ", 1)[0] + ": " + text
+    asked = quote(words).split("\n")
+    out = lines[:a + 1] + [x + end for x in [""] + now_points + ([""] if b < len(lines) else [])] + lines[b:]
+    if b == len(lines):
+        out.append("")
+    edit = [k for k, h in heads if h == EDIT_PART and k < a]
+    if edit:
+        at = next(k for k, _ in heads if k > edit[-1])
+        while not lines[at - 1].strip():
+            at -= 1
+        out[at:at] = [x + end for x in [""] + asked]
+    else:
+        out[a:a] = [x + end for x in ["## " + EDIT_PART, ""] + asked + [""]]
+    out[title[0]] = new_title + end
+    bullets = [k for k in range(top) if lines[k].startswith("- ")]
+    at = bullets[-1] + 1 if bullets else title[0] + 1
+    while bullets and at < top and lines[at].strip():
+        at += 1  # a bullet that runs over more lines
+    out[at:at] = [x + end for x in ([] if bullets else [""]) + [bullet]]
+    return "\n".join(out), was != now_points or lines[title[0]].rstrip() != new_title
+
+
+def ids_in(doc):
+    """The ruling ids the header of a document names."""
+    out = set()
+    for ln in read_lines(doc) or []:
+        if heading2(ln) is not None:
+            break
+        if ln.startswith("- Ruled by:"):
+            out |= {p[0] for p in map(parse_id, ln.replace(",", " ").rstrip(". ").split()) if p}
+    return out
+
+
+def own_document(root, path, rid, links):
+    """The link of a list line that is the ruling's own document, else None. A linked document of another ruling is
+    evidence."""
+    for link in links:
+        if DOC_TAG not in os.path.basename(link):
+            continue
+        doc = resolve(root, path, link)
+        if doc is None:
+            raise Refused("the line links %s, which does not exist" % link, "correct the path in the line first")
+        ids, here = ids_in(doc), in_folder(root, path, link)
+        if rid in ids and not here:
+            raise Refused("the ruling's document %s is not in the list's folder" % link,
+                          "move it there and correct its path in the line first")
+        if here and (rid in ids or not ids):
+            return link
+        if here and any(id_seconds(x) == id_seconds(rid) for x in ids):
+            raise Refused("%s names %s, not %s" % (link, ", ".join(sorted(ids)), rid),
+                          "make the id the same in the line and in its document first")
+    return None
+
+
+def message_of(root, rid, project):
+    """The operator's message a ruling's id names, looked for in every transcript, else None."""
+    try:
+        found = gather(root, argparse.Namespace(session=None, project_dir=project, at=rid, quote=None, since=None))[0]
+    except Refused:
+        return None
+    hits, within = at_id(found, rid)
+    hits = [c for c in hits or within if not c.get("refused") and c.get("own", True)]
+    if len(hits) == 1:
+        complete(hits[0])
+    return hits[0] if len(hits) == 1 else None
+
+
+def new_document(folder, m, text, points, bullet, words, message, evidence, replaces):
+    """(file name, text) of a document for a ruling that has none: with the question the lookup finds before his message,
+    else in the unasked shape."""
+    labels = []
+    for name in os.listdir(folder):
+        label = name.split("-", 2)[1:2] if DOC_TAG in name and name.endswith(".md") else []
+        labels += [int(x) for x in label if x.isascii() and x.isdigit()]
+    number = max(labels) + 1 if labels else 1
+    slug = "".join(c if c.isascii() and c.isalnum() else " " for c in text.lower()).split()[:TOPIC_WORDS]
+    seconds = id_seconds(m["id"])
+    name = "%s-%d%s%s.md" % (iso_of(seconds)[2:10].replace("-", ""), number, DOC_TAG,
+                             "-".join(slug) if len(slug) > 1 else "edited-ruling")
+    asked = ""
+    if message and message["question"]:
+        asked = question_as_points(message) if message.get("long") else quote(message["question"])
+    head = ["# Ruling %d: %s" % (number, text), "",
+            "- Question: %s" % ("the one quoted below" if asked else "none, stated unasked"),
+            "- Ruled by: %s, %s, %s, session %s" % (m["who"], message["time"] if message else iso_of(seconds), m["id"],
+                                                    message["session"] if message else "not recorded"),
+            "- Provenance: %s" % (message["provenance"] if message else "stated-outside"),
+            "%s %s" % (QUOTE_BULLET, "verified" if message else "not verified"),
+            "- Replaces: %s" % (", ".join(replaces) or "nothing"), "- Standing: final", bullet]
+    parts = [("The question", asked or UNASKED),
+             ("The operator's message", quote(message["message"] if message else m["text"])),
+             (EDIT_PART, quote(words)),
+             ("The ruling", "\n".join("%d. %s" % (n, p) for n, p in enumerate(points or [text], 1))),
+             ("Evidence", evidence or "None."), ("If it turns out wrong", "What was built on it is redone."),
+             ("Not settled", "Nothing.")]
+    return name, "\n".join(head) + "\n" + "".join("\n## %s\n\n%s\n" % part for part in parts)
+
+
+def order_of(root, args, rid):
+    """(the words that ordered the edit, how the header names them)."""
+    if args.by is not None:
+        look = argparse.Namespace(session=args.session, project_dir=args.project_dir, at=args.by, quote=None, since=None)
+        if not args.by.strip().startswith("WR-"):
+            raise Refused("--by takes the id of a message, not %s" % args.by, "find it with `rulings.py find --quote <his "
+                          "words>` and pass the id it prints")
+        try:
+            found, _, unread, stem, _ = gather(root, look)
+            c = one_message(look, found, unread, stem)
+        except Refused as e:
+            why, _, step = str(e).partition("; next: ")
+            for find, edit in ((QUOTE_UNVERIFIED, EDIT_UNVERIFIED), ("with --at", "with --by"),
+                               ("with --quote", "with `rulings.py find --quote`")):
+                step = step.replace(find, edit)
+            raise Refused(why, step)
+        if c["seconds"] <= id_seconds(rid):
+            raise Refused("the message %s is not later than the ruling %s" % (c["id"], rid),
+                          "name the message in which he ordered the change")
+        return c["message"], "by %s, quote verified" % c["id"]
+    words = own_words(sys.stdin.read().strip("\n") if args.by_words == "-" else args.by_words, "given")[0]
+    found, theirs, _ = recorded(root, args)
+    his = [c for c in found if not c.get("refused") and holds(c["message"], words)]
+    later = [c["id"] for c in his if c["seconds"] > id_seconds(rid)]
+    if later:
+        raise Refused("the lookup finds the operator's message, so its quote can be verified: %s" % ", ".join(later[:5]),
+                      "pass --by <that id> and not --by-words")
+    if his:
+        raise Refused("he wrote these words in %s, which is not later than the ruling %s" % (his[-1]["id"], rid),
+                      "give the words of the message in which he ordered the change")
+    refuse_theirs(found, theirs, words, "given", False)
+    return words, "quote not verified"
+
+
+def cmd_edit(root, args):
+    """Change a ruling as the operator ordered: the text of its line, the title and points of its document, a header
+    bullet with the date and a quote of the order, all of them or none. The id stays."""
+    try:
+        rid = args.id.strip()
+        parse_when(rid)
+        path = os.path.realpath(os.path.join(args.target, LIST_NAME) if os.path.isdir(args.target) else args.target)
+        if os.path.basename(path) != LIST_NAME or not os.path.isfile(path):
+            raise Refused("%s is not a rulings list" % args.target, "name the %s, or its folder" % LIST_NAME)
+        text, points = args.text.strip(), [p.strip() for p in args.point] if args.point else None
+        for what, value, cap in [("the text", text, TITLE_LIMIT)] + [("a point", p, POINT_LIMIT) for p in points or []]:
+            if not value or breaks(value):
+                raise Refused("%s must be one line with words in it" % what, "write it as one sentence")
+            if len(value) > cap:
+                raise Refused("%s is %d characters, over %d: %s" % (what, len(value), cap, value[:60]),
+                              "shorten it, and give the ruling in full with --point, one per point")
+        whole = read_text(path)
+        k, ln, m = line_of(whole, rid, shown(path))
+        if m["status"] == "superseded":
+            raise Refused("%s is superseded%s" % (rid, " by " + m["arrow"] if m["arrow"] else ""), "edit the ruling that "
+                          "replaced it")
+        folder = os.path.dirname(path)
+        own = own_document(root, path, rid, m["links"])
+        words, by = order_of(root, args, rid)
+        bullet = "%s %s, %s" % (EDITED_BULLET, iso_of(now())[:10], by)
+        message = None
+        if own:
+            doc, link = resolve(root, path, own), None
+            if os.path.islink(doc) or not os.path.isfile(doc):
+                raise Refused("%s is not a plain file" % own, "put the document itself in the list's folder")
+            body, changed = edited_document(read_text(doc), text, points, bullet, words, own)
+        else:
+            changed = points is not None
+        if m["text"] == text and not changed:
+            raise Refused("the ruling already reads so", "pass the ruling as it reads after the change")
+        if not own:
+            message = message_of(root, rid, args.project_dir)
+            replaces = [e["id"] for _, _, _, e in rows([path]) if isinstance(e, dict) and e["status"] == "superseded"
+                        and e["arrow"] == rid]
+            name, body = new_document(folder, m, text, points, bullet, words, message, line_parts(ln, m)[1], replaces)
+            doc = os.path.join(folder, name)
+            near = [os.path.relpath(doc, root)] if inside(root, doc) else []
+            link = next((x for x in near if path_of(x) == x and not any(c in x for c in ",;[]")), name)
+        lines = whole.split("\n")
+        lines[k] = lines[k].replace(ln, line_with(ln, m, text, link))
+        write_both((doc, body), (path, "\n".join(lines)))
+    except Refused as e:
+        print("refused: %s; nothing is changed" % e)
+        return 3
+    print("edited: %s, %s:%d" % (rid, shown(path), k + 1))
+    print("document: %s%s" % (shown(doc), "" if own else " (new)"))
+    print("order: %s" % by)
+    if not own:
+        asked = message and message["question"]
+        print("the new document says final and %s, and its ruling message is %s: correct what is wrong before anyone "
+              "reads it" % ("quotes the question found before his message" if asked else "stated unasked",
+                            "quoted from the session" if message else "the old line, not verified"))
+        if asked and message.get("long"):
+            print("replace %s in it with the numbered points of the question, one line each, at most %d characters, no "
+                  "reasons" % (POINTS, POINT_LIMIT))
+    if m["status"] == "landed":
+        print("the ruling has landed: %s may still state it as it was" % (m["arrow"] or "its home"))
+    return 0
+
+
 # --- commands -------------------------------------------------------------------------------------------
 
-def cmd_list(target):
-    lists, _ = select(target)
-    if not lists:
+def date_in(line, latest):
+    """The unix seconds of the first ISO date in a line, with its time when it carries one in UTC, else None. A date in
+    a path, or after `latest` (a deadline), is not when the line was said."""
+    def digits(shape, text):
+        return len(text) == len(shape) and all(
+            c.isascii() and c.isdigit() if x == "0" else c == x for x, c in zip(shape, text))
+    for i in range(len(line) - 9):
+        if not digits("0000-00-00", line[i:i + 10]) or i and (line[i - 1].isalnum() or line[i - 1] in "-/_"):
+            continue
+        rest = line[i + 10:]
+        when = line[i:i + 10]
+        if digits("T00:00:00", rest[:9]) and rest[9:10] in ("Z", "."):
+            when += rest[:9] + "Z"
+        elif digits("T00:00Z", rest[:7]):
+            when += rest[:7]
+        elif rest[:1] and (rest[0].isalnum() and rest[0] != "T" or rest[0] in "-/_"):
+            continue
+        try:
+            seconds = parse_when(when)[0]
+        except Refused:
+            continue
+        if 10 ** 9 <= seconds <= latest:
+            return seconds
+    return None
+
+
+def hand_lines(root, files, at=None):
+    """[(file, n, line, what is wrong, the id it would take)] for every hand-written line. The id's time is the date in
+    the line, else `at`, else now; one already taken, or offered above, gets the next suffix."""
+    latest = now()
+    other = parse_when(at)[0] if at is not None else latest
+    out, under = [], None
+    read = [(p, [(n, ln) for n, ln in enumerate(read_lines(p) or [], 1) if hand_bullet(ln)]) for p in files]
+    carried = [parse_id(hand_bullet(ln)[1]) for _, hand in read for _, ln in hand]
+    offered = {own[0] for own in carried if own}  # an id a later line carries is not offered to an earlier one
+    kept = set()
+    for p, hand in read:
+        if hand and under is None:
+            under = ids_under(root)
+        taken = taken_ids(root, p, under) if hand else set()
+        listed = {m["id"] for _, _, _, m in rows([p]) if isinstance(m, dict)} | (under or set())
+        for n, ln in hand:
+            mark, text = hand_bullet(ln)
+            own = parse_id(text)
+            wrong = [] if mark == "-" else ["the bullet is not '- '"]
+            if own:
+                rid, text = own
+                if rid in listed or rid in kept:
+                    wrong.append("its id is on another line")
+                    rid = free_id(id_seconds(rid), taken | offered)
+                kept.add(rid)
+            else:
+                wrong.append("no WR id")
+                when = date_in(text, latest)
+                rid = free_id(other if when is None else when, taken | offered)
+                text = " - " + text
+            offered.add(rid)
+            try:
+                parse_entry("- %s%s" % (rid, text))
+            except Malformed as e:
+                wrong.append(str(e))
+            out.append((p, n, ln, "; ".join(wrong), rid))
+    return out
+
+
+def cmd_list(root, target, at=None):
+    files, _ = select(target, is_shown)
+    if not files:
         print("warn: no rulings list for %s" % target, file=sys.stderr)
-    for p, n, ln, _ in rows(lists):
-        print("%s:%d  %s" % (shown(p), n, ln[2:]))
+    try:
+        hand = {(p, n): (wrong, rid) for p, n, _, wrong, rid in hand_lines(root, files, at)}
+    except Refused as e:
+        print("refused: %s" % e)
+        return 3
+    for p in files:
+        entries = {n for _, n, _, _ in rows([p])}
+        for n, ln in enumerate(read_lines(p) or [], 1):
+            if (p, n) in hand:
+                print("%s:%d  hand-written (%s; its id would be %s): %s" % ((shown(p), n) + hand[p, n] + (ln,)))
+            elif n in entries:
+                print("%s:%d  %s" % (shown(p), n, ln[2:]))
     return 0
 
 
@@ -1636,12 +2072,20 @@ def cmd_pending(target):
     return 0
 
 
-def cmd_check(root, target):
-    lists, skipped = select(target)
+def cmd_check(root, target, at=None):
+    files, skipped = select(target, is_shown)
+    lists = [p for p in files if is_list(p)]
+    try:
+        hand = hand_lines(root, files, at)
+    except Refused as e:
+        print("refused: %s" % e)
+        return 3
+    by_hand = {(p, n) for p, n, _, _, _ in hand}
     errors, warns = [], []
     if target is not None and not lists:
         if os.path.isdir(target):
-            warns.append("no rulings list for %s" % target)
+            if not files:
+                warns.append("no rulings list for %s" % target)
         else:
             errors.append("%s is not a rulings list" % target)
     all_rows = rows(lists)
@@ -1658,7 +2102,8 @@ def cmd_check(root, target):
             errors.append("%s: MALFORMED entry (%s): %s" % (where, m, ln))
             continue
         if m is None:
-            warns.append("%s: not a ruling line: %s" % (where, ln))
+            if (p, n) not in by_hand:
+                warns.append("%s: not a ruling line: %s" % (where, ln))
             continue
         folder = os.path.dirname(p)
         for link in m["links"]:
@@ -1712,6 +2157,11 @@ def cmd_check(root, target):
             loop = path[path.index(cur):]
             looped |= set(loop)
             errors.append("superseded in a loop: %s" % " -> ".join(loop + [cur]))
+    for p in files:
+        if p not in lists and any(m is not None for _, _, _, m in rows([p])):
+            warns.append("%s: its first bullet is hand-written, so its ruling lines are not checked" % shown(p))
+    for p, n, ln, wrong, rid in hand:
+        warns.append("%s:%d: not a ruling line (%s; its id would be %s): %s" % (shown(p), n, wrong, rid, ln))
     for e in errors:
         print("FAIL: " + e)
     for w in warns:
@@ -1734,9 +2184,14 @@ def cmd_home(root, home):
     return 1
 
 
+def breaks(text):
+    """True when a reader would show a text that is one line here as more than one."""
+    return text.splitlines() not in ([], [text])
+
+
 def kept_parts(text):
     """What a tidy may not change: every line of an attribution part, every quote-looking line anywhere, and the
-    Ruled by / Provenance / Quote / Replaces / Standing bullets. Lines are compared exactly, end of line included."""
+    Ruled by / Provenance / Quote / Edited / Replaces / Standing bullets. Lines are compared exactly, end of line included."""
     out, cur = [], None
     for ln in text.split("\n"):
         h = heading2(ln)
@@ -1747,7 +2202,7 @@ def kept_parts(text):
             continue
         if cur in ATTRIBUTION_PARTS or ln.lstrip().startswith(">"):
             out.append((cur, ln))
-        elif ln.startswith(("- Ruled by:", "- Provenance:", "- Replaces:", "- Standing:", QUOTE_BULLET)):
+        elif ln.startswith(("- Ruled by:", "- Provenance:", "- Replaces:", "- Standing:", QUOTE_BULLET, EDITED_BULLET)):
             out.append(("header", ln))
     while out and out[-1][1].strip() == "" and out[-1][0] != "heading":  # trailing blank lines of the last part
         out.pop()
@@ -1775,7 +2230,10 @@ def cmd_tidy(root, doc, draft):
     def refuse(why, step, code=1):
         print("tidy: refused -- %s; the document is unchanged; next: %s" % (why, step))
         return code
-    if os.path.normpath(draft) != os.path.normpath(doc) + ".tidy":
+    def place(path):
+        folder, name = os.path.split(os.path.abspath(path))
+        return os.path.join(os.path.realpath(folder), name)
+    if place(draft) != place(doc) + ".tidy":
         return refuse("the draft must be named %s.tidy" % shown(doc), "rename the draft")
     if DOC_TAG not in os.path.basename(doc):
         return refuse("%s is not a ruling document" % shown(doc),
@@ -1799,6 +2257,11 @@ def cmd_tidy(root, doc, draft):
         line = (a[i] if i < len(a) else b[i])[1]
         return refuse("a quote or the attribution changed or moved (%d kept lines before, %d after; first at: %s)"
                       % (len(a), len(b), line.strip()[:60]), "copy those lines from the document into the draft as they are")
+    kept = set(old.split("\n"))
+    for n, ln in enumerate(new.split("\n"), 1):
+        if ln not in kept and breaks(ln[:-1] if ln.endswith("\r") else ln):
+            return refuse("line %d of the draft holds a line break inside it, so it reads as two lines" % n,
+                          "write it as one line, or as two")
     folder = os.path.dirname(os.path.abspath(doc))
     fd, tmp = tempfile.mkstemp(prefix=".tidy-", dir=folder)
     try:
@@ -1820,9 +2283,14 @@ def main(argv=None):
     common.add_argument("--root", default=argparse.SUPPRESS, help="folder that paths in a list resolve from")
     ap = argparse.ArgumentParser(prog="rulings.py", description="rulings lists", parents=[common])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("list", parents=[common]).add_argument("target")
+    lp = sub.add_parser("list", parents=[common])
+    lp.add_argument("target")
     sub.add_parser("pending", parents=[common]).add_argument("target", nargs="?")
-    sub.add_parser("check", parents=[common]).add_argument("target", nargs="?")
+    cp = sub.add_parser("check", parents=[common])
+    cp.add_argument("target", nargs="?")
+    for p in (lp, cp):
+        p.add_argument("--at", help="when the hand-written lines that carry no date were said (default: now): unix"
+                                    " seconds, YYYY-MM-DD or YYYY-MM-DDTHH:MM[:SS]Z (UTC)")
     sub.add_parser("home", parents=[common]).add_argument("home")
     tp = sub.add_parser("tidy", parents=[common], help="replace a ruling document with a form-only rewrite")
     tp.add_argument("document")
@@ -1852,10 +2320,24 @@ def main(argv=None):
     up.add_argument("--project-dir", help="the folder holding the transcripts")
     up.add_argument("--provenance", choices=("typed", "dialog", "stated-outside"),
                     help="default: typed, or stated-outside when there is no session record")
+    ep = sub.add_parser("edit", parents=[common], help="change a ruling the operator ordered changed: its line and its"
+                                                       " document together, the id kept")
+    ep.add_argument("target", help="the rulings.md, or its folder")
+    ep.add_argument("id", help="the WR-id of the ruling")
+    ep.add_argument("--text", required=True, help="the ruling as it now reads, in one sentence of at most %d characters"
+                                                  % TITLE_LIMIT)
+    ep.add_argument("--point", action="append", help="a point of the ruling as it now reads, once per point; with none,"
+                                                     " the text is the one point")
+    eg = ep.add_mutually_exclusive_group(required=True)
+    eg.add_argument("--by", help="WR-id of the operator's message that ordered the edit; it is looked up and quoted")
+    eg.add_argument("--by-words", help="that message as the conversation shows it, when the lookup does not find it; `-`"
+                                       " reads it from standard input; quoted as not verified")
+    ep.add_argument("--session", help="the session that holds the message that ordered the edit")
+    ep.add_argument("--project-dir", help="the folder holding the transcripts")
     args = ap.parse_args(argv)
     root = root_dir(getattr(args, "root", None))
     if args.cmd == "list":
-        return cmd_list(args.target)
+        return cmd_list(root, args.target, args.at)
     if args.cmd == "pending":
         return cmd_pending(args.target)
     if args.cmd == "home":
@@ -1866,7 +2348,9 @@ def main(argv=None):
         return cmd_unverified(root, args)
     if args.cmd == "tidy":
         return cmd_tidy(root, args.document, args.draft)
-    return cmd_check(root, args.target)
+    if args.cmd == "edit":
+        return cmd_edit(root, args)
+    return cmd_check(root, args.target, args.at)
 
 
 if __name__ == "__main__":
