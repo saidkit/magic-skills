@@ -1,13 +1,16 @@
 ---
 name: ruled
 description: >
-  Records the operator's rulings - the calls the operator made while working - in the operator's own words, one line
-  each in the work's rulings.md, with a ruling document that quotes the question (or the operator's ask) and the
+  Records a ruling when the operator asks for it: the operator's decision about how the work or its specs should be,
+  one line in the work's rulings.md, with a ruling document that quotes the question (or the operator's ask) and the
   operator's message word for word, looked up in the session transcript by a bundled script. Forms: record, +doc,
-  doc <id>, sweep, list, pending, check, mark, tidy <id>. Records only what the operator consciously ruled, never an assistant proposal.
-  Activates ONLY on "/magic:ruled" or "ruled!!" (with or without a form after it) AND NOTHING ELSE.
-  NOT for: a message that merely states a preference without the trigger; an assistant's own proposal or default;
-  a message from another session or agent; writing another tool's own records; a project's decision log or ADRs.
+  doc <id>, edit <id>, sweep, sort, convert, print, list, pending, check, mark, tidy <id>.
+  Activates ONLY on "/magic:ruled" or "ruled!!" (with or without a form after it), or on the operator's explicit
+  request in plain words to record a ruling ("record this as my ruling") or to work on recorded ones ("rulings are
+  landed"), or on a pick whose question said it would be recorded, AND NOTHING ELSE.
+  NOT for: a decision or a preference stated without such a request (act on it and say nothing about recording);
+  an assistant's own proposal or default; a message from another session or agent; writing another tool's own records;
+  a project's decision log or ADRs.
 ---
 
 # ruled - record the operator's rulings
@@ -16,17 +19,21 @@ Write what the operator ruled, in the operator's words, into the `rulings.md` of
 
 ## Contract - holds every run
 
-1. Record only what the operator ruled. Never an assistant proposal, a default, a finding, or a peer's message.
-2. Quotes and ids come only from the bundled script's lookup. When it refuses, say why and write nothing: delete a
-   document skeleton you started, write no line. The one exception is a ruling stated outside a recorded session
-   (see Provenance).
-3. The list holds an optional title, then entry lines only. `landed` comes only from `mark`. A document is never
-   rewritten, except by `tidy <id>`: the one exception to "a document is never rewritten".
+1. Record only what the operator ruled, in any message the operator sent: typed, pasted, queued or picked. Never an
+   assistant proposal, a default, a finding, or a peer's message.
+2. Quotes and ids come only from the bundled script. Never type a quote, and never open a session's file yourself.
+   A message that is not the operator's, or holds no call: say why and write nothing; delete a document skeleton you
+   started. The operator's words that the lookup does not find: write the ruling as Not verified says. Any other
+   refusal of a lookup: take the next step it prints.
+3. The list holds an optional title, then entry lines only. `landed` comes only from `mark`. A document already
+   written changes only through `tidy <id>` (its form) and `edit <id>` (what it rules, on the operator's explicit word).
+   One exception: right after `edit` creates a document, correct what its output names, never a quote.
 4. After every write, run `check` on the list and print its output. When it fails on a line you wrote this turn, fix
    that line and run it again; never touch any other line.
-5. Write a ruling only on the marker (`ruled!! <text>`, `/magic:ruled <text>`), on the operator's explicit ask to
-   record it, or on an option the operator picked in a question dialog and then asked to record. Anything else,
-   a plain instruction included, is acted on: nothing is proposed and nothing is written.
+5. Write a ruling only on the marker (`ruled!! <text>`, `/magic:ruled <text>`), on the operator's explicit request in
+   plain words, or on a pick in a question dialog whose question said the answer would be recorded: that pick is the
+   request, so do not ask again. Any other pick waits for a request. Anything else, a plain instruction included, is
+   acted on: write nothing, and offer neither the marker nor a record.
 
 ## Invocation
 
@@ -49,7 +56,8 @@ Write what the operator ruled, in the operator's words, into the `rulings.md` of
 
 ## Words
 
-- A ruling: the operator's binding call, made while working, recorded here. Never write "rule" or "decision" for a ruling.
+- A ruling: the operator's decision about how the work or its specs should be (a behaviour, a standing rule, or an
+  option chosen for either), recorded here on request. Call the record a ruling, never a rule or a decision.
 
 ## The line
 
@@ -57,9 +65,12 @@ Write what the operator ruled, in the operator's words, into the `rulings.md` of
 - <id> - <who>, <status>: <ruling> [<evidence>]
 ```
 
-- `<id>`: `WR-` plus the unix seconds of the operator's message (`WR-1790000000`). Take it from the lookup:
+- `<id>`: `WR-` plus the unix seconds of the operator's message (`WR-1790000000`). That is the message that made the
+  call: for a pointer to the operator's own earlier words, paste or pick, the earlier message; for one that adopts a
+  proposal, the pointer. Take it from the lookup:
   `rulings.py find --quote "<a few distinctive words of the operator's message>"` prints the id, with a `-1`, `-2`
-  suffix when two operator messages share a second.
+  suffix when two operator messages share a second. For the second ruling of one message add `--ruling 2` to its
+  lookups, for the third `--ruling 3`: each prints its own id.
   When the id is already in the list, that message is already recorded: say so and write nothing.
 - `<who>`: `<who>` is the person who ruled, never a role word: the session user's name, else the git user name.
   Unknown: ask.
@@ -74,26 +85,31 @@ Write what the operator ruled, in the operator's words, into the `rulings.md` of
 
 ## Wording
 
-1. Use the operator's own words. Trim; do not rewrite.
+1. Use the operator's own words. Trim; do not rewrite. Only on the operator's request, restate them as one sentence
+   that can be read alone.
 2. One sentence. No reasons, consequences or examples.
-3. When the operator's answer is "yes", "ok", an option letter or an option picked in a question dialog, write the option chosen, in the question's words, cut to fit the title cap.
-4. Never longer than the operator's message, except under rule 3.
+3. When the operator's answer is "yes", "ok", "as recommended", an option letter or an option picked in a question
+   dialog, write what was chosen, in the question's words, cut to fit the title cap.
+4. Never longer than the operator's message, except under rule 3, for a pointer, in a restatement or in a translation.
 5. No middle-dot separator, no bold, no nested bullets.
 6. Every part you write is terse: no reasons, no prose and no bracketed descriptions. The two block quotes are the
    only text written word for word.
+7. Write the line and the document in the language the project's rules set for its texts; with no such rule, in the
+   language of the operator's message. Translating the operator's words for this is not a rewrite; change nothing else.
+   A quote stays in the original.
 
 ## A line, or a line with a document
 
-A ruling gets a document when any one of these holds; no other case gets one:
+A short call made unasked, typed or pasted, is a line. A ruling gets a document when any one of these holds; no other
+case gets one:
 
 1. It answers a question the assistant showed (options, a yes/no question, a proposal the operator replied to, a
    question dialog).
-2. Its text, worded as above, is over 160 characters or holds more than one rule.
-3. The operator marked it `+doc`: `ruled!! +doc <text>`. Drop the mark from the text.
-
-Three more cases always have one: a correction (it supersedes a ruling, see The document), a ruling stated outside a
-recorded session (see Provenance), and `ruled!! doc <id>` (the operator asks for it). Apply these as written;
-nothing else settles whether a document is written.
+2. Its text, worded as above, is over 160 characters, holds more than one point, or is a restatement.
+3. It changes an earlier ruling.
+4. Its quote is not verified, or it was stated outside a recorded session.
+5. The operator asks for one: `ruled!! +doc <text>` (drop the mark from the text) or `ruled!! doc <id>`.
+6. The operator has the ruling itself edited (`edit <id>`).
 
 With a document, the line is `- <id> - <who>, <status>: <title> [<document path>, <evidence>]`: `<title>` is the
 ruling in one sentence of at most 50 characters, from the operator's words where they fit. A document is written first, then the line that links it.
@@ -106,12 +122,16 @@ ruling in one sentence of at most 50 characters, from the operator's words where
 - Write the skeleton with these parts, in this order:
   1. `# Ruling <number>: <title>`
   2. A header of bullets, read later by someone else, so with no session-bound words ("this session", "here"):
-     Question (the topic asked, in a few words; "none, stated unasked" for an unasked ruling), Ruled by
-     (the person, `{{time}}`, the id, session `{{session}}`), Provenance (`typed`, `dialog` or `stated-outside`)
+     Question (the topic asked, or what the operator's ask was about, in a few words; "none, stated unasked" for an
+     unasked ruling), Ruled by (the person, `{{time}}`, `{{id}}`, session `{{session}}`), Provenance
+     (`typed`, `dialog` or `stated-outside`)
      written as `{{provenance}}`, Replaces (the id it supersedes, or "nothing"), Standing (`final` or `assumed`):
      `assumed` when the operator's own words make the ruling provisional ("for now", "until", "unless"), else `final`.
+     The script adds `- Quote:` (verified or not verified) and, after an edit, `- Edited:` with the date.
   3. `## The question`: a block quote of the question as the assistant showed it, word for word: the placeholder
-     line `{{question}}`. For an unasked ruling write "Stated by the operator, unasked." instead of the placeholder.
+     line `{{question}}`. In place of a proposal over 500 characters the script leaves `{{points}}`: replace it with
+     numbered points, one line each, at most 100 characters, no reasons. For an unasked ruling write
+     "Stated by the operator, unasked." instead of the placeholder.
      When the operator asked, the assistant proposed and the operator ruled, this part is `## The operator's ask`
      instead: the placeholder line `{{ask}}`, a block quote of the operator's earlier message that asked for the
      proposal. Keep `## The question` as well only when the assistant also asked one. A lookup line
@@ -126,54 +146,77 @@ ruling in one sentence of at most 50 characters, from the operator's words where
   6. `## Evidence`: one line of paths only (`path` or `path:line`, separated by commas), or "None."
   7. `## If it turns out wrong`: one line of at most 12 words: what is redone.
   8. `## Not settled`: one line of at most 10 words, or "Nothing."
-- Then fill it: `rulings.py find --at <id> --fill <document>`, adding `--ask <id of the ask>` for an ask part. Take
-  the question, the ask and the operator's message only from the lookup; never type a quote. Check that the quoted ask is the one that asked for the proposal; if it is not, write the document in the unasked or question shape instead. The script replaces the placeholders in one pass. A refusal (no single operator
-  message at that id): Contract rule 2. Check that the quoted
-  question is the one the operator answered; if it is not, delete the document and say so.
+- Then fill it: `rulings.py find --at <id> --fill <document>`, adding `--ask <id of the ask>` for an ask part. The
+  script replaces the placeholders in one pass. Check that the quoted ask is the one that asked for the proposal; if it
+  is not, write the document in the unasked or question shape instead. Check that the quoted question is the one the
+  operator answered; if it is not, write the skeleton again and fill it with `--question <message id>` added (an id the
+  lookup does not know makes it list the last ones). A refusal: Contract rule 2.
 - It holds the ruling only. No part tells how it was reached, what was weighed, or what was proposed and not taken.
   Each part has its own cap (above); a document has no total. `check` warns on each part over its cap.
 - A correction is a new ruling with a new document: its Replaces names the old id, the new line is written, then the
-  old line becomes `superseded -> <new id>` through `mark`. A document is never rewritten.
+  old line becomes `superseded -> <new id>` through `mark`. This is the default for a change of substance; only when the
+  operator says to edit the ruling itself, use `edit <id>`.
 
 ### Provenance
 
-- `typed`: a message the operator typed in this session (the lookup finds it).
+- `typed`: a message the operator sent: typed, pasted, queued, or a suggestion accepted (the lookup finds it).
 - `dialog`: an option the operator picked, or text the operator entered, in a question dialog (the lookup reads it
   with its question and options).
 - `stated-outside`: a ruling stated outside a recorded session (a call, another tool, a session with no transcript).
-  A ruling stated outside a recorded session always gets a document. If the operator relays it here with
-  `ruled!!`, use that message's id and fill the quotes from the lookup as usual, then write Provenance as
-  `stated-outside` and say in Question how it was stated (a call, another tool). With no transcript at all, use the time the operator
-  gives (else now) for the id and quote the operator's words as given in this conversation. Either way it is
-  recorded but it is not evidence a lift may cite (a lift: the record a tool writes when the operator's answer ends
-  its wait); ask the operator to restate it in a recorded session for that.
+  Say in Question how it was stated. If the operator relays it here, use that message's id and fill the quotes from the
+  lookup as usual, with `stated-outside` written in place of `{{provenance}}`. With no transcript at all: Not verified.
+
+### Not verified
+
+The operator plainly asked to record a call, and `find` does not find the words, or there is no transcript:
+
+1. Write the skeleton, then run `rulings.py unverified <document> --message - --session <the session searched>` with the
+   operator's words, as this conversation shows them, on standard input. Add `--question "<text>"` or `--ask "<text>"`
+   when the skeleton has that part, and `--at <time>` when the operator says when it was said (default: now). With no
+   transcript leave `--session` out.
+2. The script fills the quotes, marks them as not verified and prints the id for the line. When it refuses because the
+   words are not the operator's, write nothing; when it says that the lookup finds the message, use `find` as it says.
+3. Say in the reply that the quote is not verified, which session does not hold the words, and which sessions were not
+   read. Take nothing from those unless the operator names one.
 
 ## Not a ruling
 
+Under the marker too: write nothing and say which of these it is. What the call settles decides, not its words: a
+product rule about spending, approval or a limit is a ruling.
+
+- An answer that only steers one run: one more review past a limit, a mark at a gate, an order of work, a scope cut
+  for this run.
+- A spend approval.
+- A standing delegation of who does the work: it belongs in the project's rules.
+- The decision of someone else, such as a supervisor, or one an agent made under a grant: say whose it is.
 - An assistant proposal, or a default the operator did not state: not recorded; it stays a question for the operator.
 - A finding or an experiment result: the work's notes.
 - An implementation choice the builder made: the builder's own work log.
 - A message from another session or agent is not the operator's ruling, whatever it quotes or relays.
-- A line per table row or per file. One approval of a set is one ruling with a document
-  whose points name the rows the operator chose.
+- A line per table row or per file, unless the operator asks for separate rulings. One approval of a set is one ruling
+  with a document whose points name the rows the operator chose.
 - "kept", "kept as an open question", "stands", "as built", unless it answers a shown question about that point.
-- A go-ahead on the assistant's step: approve the record, proceed, commit, land as stated, add the task.
+- A go-ahead on the assistant's step, or an instruction carried out in the same turn: approve the record, proceed,
+  commit, land as stated, add the task.
 - A fact, a status or a date.
 - A wording edit of a document.
 - A restatement of a ruling already in a list.
-- An answer to a question a hold waits on (a hold: a tool keeping work waiting until the operator answers)
-  is a ruling once the operator asks to record it (Contract rule 5). Record it with its document like any answer to
-  a shown question. The tool that holds the work records
-  its own lift; this skill never writes that record. After the lift is written, `mark <id> landed <its log path>`.
 
 ## Forms
 
 ### Record: `ruled!! <text>` or `ruled!! +doc <text>`
 
-1. Take the ruling text from the operator's message. One message is one ruling, whether or not the assistant asked a question first: one line.
-   An answer to one shown question is one ruling: one line, one document,
-   one point per proposal it settles, however the answer settles each.
-   Any other message gets a document only when a document test holds; its document has one point per rule it states.
+1. Take the ruling text from the operator's message. One message is one ruling and one line; several points in it, or
+   in one answer, go into its document, one point each, however the answer settles each. Write more than one line only
+   when the operator asks for separate rulings, puts a marker on each call, or points at several answers: one line and
+   one id for each. Judge each marked call by itself: one may be a ruling and the next not.
+   - The marker alone: take the earlier call it most likely means, show the line you would write, with its id, and
+     ask for a yes. Write nothing before the yes.
+   - A pointer (`ruled!! as recommended`, `ruled!! ^^`, `ruled!! as I picked`): the line states what it points at, one
+     ruling for each answer. Write at once when only one thing fits: the items are named, or the message just before
+     holds a single proposal or question. When more fit, show a line with its id for each, write nothing, and wait for
+     a yes or a choice.
+   - After the yes or the choice, write the lines shown, with the ids shown.
 2. Get the id: `rulings.py find --quote "<distinctive words of the message>" --session ${CLAUDE_SESSION_ID}` (a ruling
    stated outside a session: see Provenance). A ruling given in another session of this project: pass that session's
    id instead, as the operator names it. A refusal: Contract rule 2.
@@ -181,16 +224,31 @@ ruling in one sentence of at most 50 characters, from the operator's words where
 4. Write one `pending` line per ruling.
 5. When a new line replaces a `pending` line already in the list, mark the old line `superseded -> <new id>` in the
    same step.
-6. Run `check` on the list. Reply with the lines and documents written, nothing else.
+6. Run `check` on the list. Reply with the lines and documents written, why a marked call was not, and what Not
+   verified asks you to say; nothing else.
 
 ### `ruled!! doc <id>`
 
 1. Find the line with `<id>` in the current work's list. None: say so and write nothing.
 2. The line already links a document in the list's folder: name that document and write nothing.
-3. Write the document skeleton, then run `rulings.py find --at <id> --fill <document>`. When the lookup refuses, say why and write nothing (delete the skeleton).
+3. Write the document skeleton, then run `rulings.py find --at <id> --fill <document>`. When the lookup does not find
+   the message, fill it as Not verified says, with `--at <id>`. When this conversation does not show the operator's
+   words, ask for them; never pass the line's text as the message.
 4. Add the document's path first in the line's brackets, adding the brackets when the line has none. Change nothing
    else on the line.
 5. Run `check` on the list and print its output.
+
+### `ruled!! edit <id>`
+
+Only when the operator says to edit the ruling itself; any other change is a correction (see The document).
+
+1. Get the id of the message that orders the edit with `find --quote`.
+2. Run `rulings.py edit <list> <id> --text "<the ruling as it now reads>" --by <id of that message>`. The text is at
+   most 50 characters; add one `--point "<text>"` per point when the document holds several. When the lookup does
+   not find the message, pass `--by-words -` in place of `--by`, with the operator's words on standard input.
+3. The script changes the line and its document together, keeps the id, and adds the date and the order; a ruling with
+   no document gets one. In a document it created, correct what the output names.
+4. Run `check` on the list and print its output.
 
 ### `ruled!! sweep`
 
@@ -212,11 +270,33 @@ ruling in one sentence of at most 50 characters, from the operator's words where
 ### `ruled!! tidy <id>`
 
 1. Find the line with `<id>` and the ruling document it links. None: say so and write nothing.
-2. Write a draft beside the document, named `<document>.tidy`, in the current shape and caps: the same id and
-   meaning, every block quote copied byte for byte, the `Ruled by:` and `Provenance:` bullets unchanged.
+2. Write a draft beside the document, named `<document>.tidy`, in the current shape and caps, with the same meaning.
+   Copy byte for byte: the question, ask, message and edit parts whole, every block quote, and the bullets `Ruled by:`,
+   `Provenance:`, `Quote:`, `Edited:`, `Replaces:` and `Standing:`.
 3. Run `rulings.py tidy <document> <draft>`. It replaces the document only when those lines are byte-identical;
    otherwise it refuses: delete the draft and say why.
 4. Run `check` on the list and print its output.
+
+### `ruled!! sort`
+
+Name each entry of the list as a spec decision or not one, by Words and Not a ruling. Change and delete nothing, and
+offer no marks.
+
+### `ruled!! convert`
+
+Brings hand-written lines of a list into the form of The line.
+
+1. Run `rulings.py check <list>`: it names each such line, what is wrong and the id it would take. Add `--at <time>` when
+   the operator says when the undated lines were said.
+2. From that one output, write each line as an entry with its id. Its meaning and any quote stay as they were; the
+   status is `pending`. When the line says it landed, was rejected or was replaced, then set that through `mark`.
+3. Run `check` again. Done when it names no hand-written line.
+
+### `ruled!! print`
+
+Print one flush-left line `ruled!! <text>` for each call the operator made in this chat; asked about a question or
+proposal not answered yet, print the one line that states its recommended answer. Leave out what Not a ruling lists.
+Write nothing, and do not offer to.
 
 ### `ruled!! list`
 
@@ -240,19 +320,20 @@ nothing was recorded for that work: say so.
 - `rejected`: change the status to `rejected`; no arrow.
 - `superseded <new-id>`: Refuse when the new id is in no list. Change the status and append ` -> <new-id>`.
 - Change nothing else on the line. After the edit, run `check` on the list and print its output.
+- In plain words ("rulings are landed"): for each pending line of the work's list, find the place that now states it and
+  mark it `landed`. Name each ruling whose place you did not find and leave it as it was. Ask for no id and no form.
+- Never ask the operator to mark a ruling: one may stay pending for good.
 
 ## No transcript
 
-`doc`, `sweep` and every document's quotes need this session's transcript. No transcript: say so, name what is missing, and write nothing. Then only a ruling stated outside a recorded session can be recorded (see Provenance);
-list, pending, check and mark work as usual.
+`sweep` needs a transcript: with none, say so and write nothing. A document is filled as Not verified says; the other
+forms work as usual.
 
 ## Never
 
 - Record an assistant proposal, or an assistant choice made under an autonomy grant, as a ruling.
-- Type a quote yourself, or fill a document's quotes from memory (the stated-outside case above is the only exception).
 - Add a reason, a summary or a heading to the list.
 - Settle the home at capture; `landed` comes only from `mark`.
-- Edit or remove a line, except its status, its arrow, and the document path `doc <id>` adds.
-- Rewrite lines already in a list to the document shape, or rewrite a document already written, except through
-  `tidy <id>`.
-- Write into a task log's hold record, or any other tool's own record.
+- Edit or remove an entry line by hand, except its status, its arrow, and the document path `doc <id>` adds.
+- Rewrite lines already in a list to the document shape.
+- Write into any other tool's own record.

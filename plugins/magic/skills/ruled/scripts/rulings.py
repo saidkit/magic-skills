@@ -345,7 +345,7 @@ UNASKED = "Stated by the operator, unasked."
 ASK_PART = "The operator's ask"  # the operator asked, the assistant proposed, the operator ruled
 ATTRIBUTION_PARTS = ("The question", ASK_PART, "The operator's message", EDIT_PART)
 # Rulings recorded before 2026-10-02 (UTC) predate the rule that a document's two attribution parts hold only quotes;
-# their documents are never rewritten, so text outside those quotes only warns. Later rulings FAIL on it.
+# they are not rewritten for it, so text outside those quotes only warns. Later rulings FAIL on it.
 ATTRIBUTION_FROM = 1790899200
 
 
@@ -2116,7 +2116,7 @@ def cmd_check(root, target, at=None):
                     warns.append("%s: %s: %s" % (where, link, tw))
                 aes = attribution_errors(full)
                 legacy = id_seconds(m["id"]) < ATTRIBUTION_FROM  # the ruling's own time, not the file or git, says how old
-                for ae in aes:  # a document committed before the rule only warns: it is never rewritten
+                for ae in aes:  # a document written before the rule only warns: it is not rewritten for it
                     (warns if legacy else errors).append("%s: %s: %s" % (where, link, ae))
                 left = unfilled(full)
                 if left:
