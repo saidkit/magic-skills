@@ -12,6 +12,23 @@
 
 ## Unreleased
 
+**Changed - `ruled` records what you ask for, and only that.**
+
+- **What starts a record:** the marker, your explicit request in plain words, or a dialog pick whose question said it
+  would be recorded. The marker is never offered. `ruled!!` alone shows the line and waits for a yes; a pointer such as
+  `ruled!! as recommended` records what it points at.
+- **What is not a ruling:** a spend approval, a standing delegation, an answer that only steers one run, or someone else's
+  decision gets the reason and no record. The `ruled!!` macro block is one clause shorter.
+- **Whose message counts:** every message you sent, pasted, queued and unlabelled ones included, unless the transcript
+  marks it as another's. Another skill's command and a quote with no words of yours are still refused. Ids already written
+  keep their message.
+- **Not verified:** when the lookup does not find your words, the ruling is written and its quote marked as not verified.
+- **Documents:** the question quoted is the one you answered, not a status note; a proposal over 500 characters becomes
+  points; every refusal names the next step.
+- **Added:** `edit <id>` (changes a ruling in place, dated, with the message that ordered it), `sort`, `convert`, `print`,
+  separate rulings on request, a restatement on request, and marking in plain words.
+- **Language:** the line follows the project's language rule, else your message.
+
 ## 0.16.0 - 2026-12-17
 
 **Added - `roadmap` (`/magic:roadmap`).** Reads and changes one todo-md/2 roadmap file through a bundled script:

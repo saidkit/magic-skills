@@ -101,21 +101,39 @@ Writes (does **not** run) a strong copy-paste prompt that tells an AI to split t
 ## ruled - record what you ruled
 
 - **You type:** `ruled!! use the short form` -> one line in the work's `rulings.md`, in your words, with an id taken from
-  the time of your message.
+  the time of your message. "Record this as my ruling" does the same.
+- **You type:** `ruled!!` alone -> the line it would write for your earlier call; it is written after your yes.
+- **You type:** `ruled!! as recommended` -> the line states what was recommended. When more than one thing fits, you see
+  the lines first.
 - **You type:** `ruled!! sweep` -> the calls you made this session, shown as candidates; nothing is written until you confirm.
-- Nothing is recorded unasked: without `ruled!!`, your ask to record or a dialog pick you asked to record, a message
-  that looks like a ruling is acted on; nothing is proposed and nothing is written. A go-ahead on a step, a fact, a wording edit or a restatement is not a ruling.
+- Nothing is recorded unasked. A record starts from `ruled!!`, from your request in plain words, or from a pick in a
+  question dialog that said your answer would be recorded; any other message is acted on, and no record is offered.
+- A ruling is your decision about how the work or its specs should be. A go-ahead, a spend approval, an answer that only
+  steers one run, a standing delegation, a fact, a wording edit, a repeat of a recorded ruling or someone else's decision
+  is not one: even under `ruled!!` you get the reason and no record.
+- One message is one line. Ask for separate rulings, put `ruled!!` on each call or point at several answers to get one
+  line each. The line is in the language your project's rules set,
+  else in the language of your message; quotes stay in the original.
 - When you asked, the assistant proposed and you ruled, the document quotes your ask and your message; the adopted
   proposal goes in as short points, never as a copy. Caps apply per point. `ruled!! tidy <id>` rewrites an old
   document to the current form and keeps the id and the quotes byte-identical.
+- A change is a new ruling that replaces the old one. When you say to edit the ruling itself, `ruled!! edit <id>` keeps
+  its id, and its document shows the date and your message that ordered the edit.
 - An answer to a question you were shown gets a ruling document that quotes the question and your message word for
-  word, filled from the session transcript by the bundled script (`scripts/rulings.py`), never typed by the assistant.
-  `ruled!! check` validates the list; it runs with no git and no transcript.
-- The script reads only Claude Code's own transcript store for the project (this session by default, another session
-  of the project by name) and refuses a file anywhere else. It reads Claude Code's record but is not tamper-proof: a
+  word, filled from the session transcript by the bundled script (`skills/ruled/scripts/rulings.py`), not typed by the assistant unless the quote is marked as not verified.
+  A proposal over 500 characters is not quoted whole: the assistant sums it up as short points.
+  A pasted or queued message counts like a typed one. When the script does not find your words, the ruling is still
+  written, and its document marks the quote as not verified.
+- `ruled!! sort` says which entries are spec decisions and which are not; `ruled!! convert` brings hand-written lines
+  into the form; `ruled!! print` prints `ruled!!` lines for you to copy. Sort and print write nothing.
+- "Rulings are landed" marks each ruling with the place that now states it and names those it did not find. You are never
+  asked to mark one.
+- `ruled!! check` validates the list; it runs with no git and no transcript.
+- The script reads only Claude Code's own transcript store for the project and refuses a file anywhere else. It may read
+  any session of the project; a session you name is read first. It reads Claude Code's record but is not tamper-proof: a
   process that can write into the store can still plant a transcript there. The store is always
   `~/.claude/projects` of the user running it: a config folder relocated with `CLAUDE_CONFIG_DIR` is not supported. Quotes are checked against the
-  transcript when the document is filled; `check` later reads the list and documents, not the store.
+  transcript when the document is filled, except those marked as not verified; `check` later reads the list and documents, not the store.
   A question-dialog answer is taken as the operator's pick; a host program or hook that answers the dialog itself
   would be read the same way.
 
