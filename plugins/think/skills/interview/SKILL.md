@@ -7,6 +7,14 @@ description: >
 
 # Interview — expert-knowledge extraction
 
+## Contract — holds every run
+- **Ground first — mandatory-attempt, graceful-degrade.** You MUST ingest whatever evidence is reachable (supplied files/paths/links/pasted material, or the readable repo/context) and build the grounding map that lets you confront the expert's claims. When genuinely no evidence exists, **say so** explicitly and degrade to a pure interview — grounding is attempted, **never faked**. External web research is optional / author-triggered.
+- **Never accept the first answer.** One question at a time; every answer earns at least one drill. Drill with the intrinsic techniques (5-Whys · Scene · Devil's advocate · What-if-not — `references/technique-catalog.md`); switch technique rather than repeat; "don't know" is a signal to reformulate; repetition means the slot is exhausted.
+- **Rewrite the live state block after every answer.** The anti-drift state (meta · immutable grounding map · mutating question plan · slot tracker · current core sentence · next-move decision) is rewritten after each answer *before* the next question — this is what stops drift after 5–6 exchanges. `show state` exposes it. Template in `references/output-format.md`.
+- **Cover the slots; flag the gaps.** Track seven slots — **core · claim · counter · evidence · data · insight · so-what**. Fill the L2-required subset (core + ≥1 claim + ≥1 evidence + so-what) at minimum; leave the rest **unfilled** only with an explicit **flag** in the output.
+- **Wind down honestly — L3 > L1 > L2.** Three sufficiency levels, in strict priority: **L3 expert signals** (fatigue · "enough" · repetition) override **L1 hard limits** (max questions · max clarifiers · max returns) override **L2 minimum slots**. Better to under-collect than grind the expert.
+- **Emit and STOP — dual invocation.** Produce the raw-material doc and STOP: no auto-handoff, **not a writer**, no pipeline run. On the operator path the doc is the last thing you print; as a **calling skill**'s prep step, **return** the same structured **doc** to the caller for inline use. Self-contained — depend on no other plugin's skill.
+
 Pull what an expert actually knows onto the page *before* anything is built or written: **ground → recon → drill → crystallize**. The missing gather front-door — a builder fed three thin theses stretches three thin theses. Drill past abstraction, confront every claim against real evidence (an assertion is not a fact), track state so you never drift, and **emit** the raw material — then **STOP**. Extraction is not writing.
 
 ## Invocation & parameters
@@ -17,14 +25,6 @@ Pull what an expert actually knows onto the page *before* anything is built or w
 | evidence pointers (files · paths · links · pasted notes) | folded into the Phase-0 grounding map |
 | `show state` (mid-interview) | print the live state block, then continue |
 | composed by another skill | invoked via the Skill tool with `{topic, evidence-pointers?, expert?}`; returns the doc to the caller |
-
-## Contract — holds every run
-- **Ground first — mandatory-attempt, graceful-degrade.** You MUST ingest whatever evidence is reachable (supplied files/paths/links/pasted material, or the readable repo/context) and build the grounding map that lets you confront the expert's claims. When genuinely no evidence exists, **say so** explicitly and degrade to a pure interview — grounding is attempted, **never faked**. External web research is optional / author-triggered.
-- **Never accept the first answer.** One question at a time; every answer earns at least one drill. Drill with the intrinsic techniques (5-Whys · Scene · Devil's advocate · What-if-not — `references/technique-catalog.md`); switch technique rather than repeat; "don't know" is a signal to reformulate; repetition means the slot is exhausted.
-- **Rewrite the live state block after every answer.** The anti-drift state (meta · immutable grounding map · mutating question plan · slot tracker · current core sentence · next-move decision) is rewritten after each answer *before* the next question — this is what stops drift after 5–6 exchanges. `show state` exposes it. Template in `references/output-format.md`.
-- **Cover the slots; flag the gaps.** Track seven slots — **core · claim · counter · evidence · data · insight · so-what**. Fill the L2-required subset (core + ≥1 claim + ≥1 evidence + so-what) at minimum; leave the rest **unfilled** only with an explicit **flag** in the output.
-- **Wind down honestly — L3 > L1 > L2.** Three sufficiency levels, in strict priority: **L3 expert signals** (fatigue · "enough" · repetition) override **L1 hard limits** (max questions · max clarifiers · max returns) override **L2 minimum slots**. Better to under-collect than grind the expert.
-- **Emit and STOP — dual invocation.** Produce the raw-material doc and STOP: no auto-handoff, **not a writer**, no pipeline run. On the operator path the doc is the last thing you print; as a **calling skill**'s prep step, **return** the same structured **doc** to the caller for inline use. Self-contained — depend on no other plugin's skill.
 
 ## Phase 0 — Ground & map
 Restate the topic in one line. Ingest all reachable evidence + any handed-in precedent into a **grounding map**: the current consensus, the camps, the open questions, the load-bearing data — and the points where the expert may diverge. No evidence reachable → **say so** and note the interview runs ungrounded. Seed the question plan (7–10 questions) and open the live state block.
