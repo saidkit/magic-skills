@@ -2,7 +2,7 @@
 name: interview
 description: >
   Gather front-end for expert knowledge: interview an expert with journalist-grade drilling, ground every assertion against available evidence, and emit a structured, skill-consumable raw-material document (core, claims, counter, evidence, data, insight, so-what) for a downstream writer / spec / think!! / etc — then STOP. It extracts source material; it never writes the downstream artifact. Composable as a prep/gather step: another skill may invoke it to extract material before its own work, and it accepts handed-in evidence.
-  Activates ONLY on an explicit `/think:interview <topic>` or `interview!! <topic>` invocation AND NOTHING ELSE — NOT `ideate` (diverges options), NOT `smart` (shapes a goal), NOT `critic` (authors a bar).
+  Activates ONLY on an explicit `/think:interview <topic>` or `interview!! <topic>` invocation AND NOTHING ELSE.
 ---
 
 # Interview — expert-knowledge extraction
