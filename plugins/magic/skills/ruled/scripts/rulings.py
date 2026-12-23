@@ -1971,7 +1971,7 @@ def cmd_edit(root, args):
         asked = message and message["question"]
         print("the new document says final and %s, and its ruling message is %s: correct what is wrong before anyone "
               "reads it" % ("quotes the question found before his message" if asked else "stated unasked",
-                            "quoted from the session" if message else "the old line, not verified"))
+                            "quoted from the session" if message else "not available: none was found"))
         if asked and message.get("long"):
             print("replace %s in it with the numbered points of the question, one line each, at most %d characters, no "
                   "reasons" % (POINTS, POINT_LIMIT))
