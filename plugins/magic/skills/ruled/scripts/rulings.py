@@ -342,6 +342,7 @@ def in_folder(root, list_path, link):
 
 
 UNASKED = "Stated by the operator, unasked."
+NO_MESSAGE = "Not available: the lookup did not find it."  # in place of a quote of a message that was not found
 ASK_PART = "The operator's ask"  # the operator asked, the assistant proposed, the operator ruled
 ATTRIBUTION_PARTS = ("The question", ASK_PART, "The operator's message", EDIT_PART)
 # Rulings recorded before 2026-10-02 (UTC) predate the rule that a document's two attribution parts hold only quotes;
@@ -411,6 +412,9 @@ def attribution_errors(path):
         if not s or cur not in ATTRIBUTION_PARTS:
             continue
         if cur == "The question" and s == UNASKED:
+            quoted.add(cur)
+            continue
+        if cur == "The operator's message" and s == NO_MESSAGE and unverified:
             quoted.add(cur)
             continue
         out.append("%s holds text outside a quote: %s" % (cur, s[:60]))
@@ -1869,7 +1873,7 @@ def new_document(folder, m, text, points, bullet, words, message, evidence, repl
             "%s %s" % (QUOTE_BULLET, "verified" if message else "not verified"),
             "- Replaces: %s" % (", ".join(replaces) or "nothing"), "- Standing: final", bullet]
     parts = [("The question", asked or UNASKED),
-             ("The operator's message", quote(message["message"] if message else m["text"])),
+             ("The operator's message", quote(message["message"]) if message else NO_MESSAGE),
              (EDIT_PART, quote(words)),
              ("The ruling", "\n".join("%d. %s" % (n, p) for n, p in enumerate(points or [text], 1))),
              ("Evidence", evidence or "None."), ("If it turns out wrong", "What was built on it is redone."),
