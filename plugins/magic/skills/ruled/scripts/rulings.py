@@ -526,6 +526,8 @@ def terse_warnings(path):
 # --- the transcript lookup ------------------------------------------------------------------------------
 
 SENT_BY_HAND = ("typed", "queued")  # labels of a person's prompt; none is needed
+HOST_KEY, HOST_KEY_SINCE = "turnAttributionKey", (2, 1, 319)  # on what a host itself sends; first version seen to store it
+SCRIPT_SENT = "a prompt a script sent"
 LATER_FROM = 101  # first suffix of a later-counted message beside older ones
 QUESTION_TOOL = "AskUserQuestion"
 TOOL_OUTPUT = "tool output"
@@ -736,6 +738,18 @@ def by_script(row):
     return entry.startswith("sdk") if isinstance(entry, str) and entry else row.get("promptSource") == "sdk"
 
 
+def lacks_host_key(row):
+    """True for a prompt sent through the SDK under a host's entry point without the key a host's own messages carry: a
+    program started inside a host session inherits that entry point. A row of an older version, or of none, says
+    nothing, and neither does one a fork of the session copied: the copy loses the key."""
+    entry = row.get("entrypoint")
+    if row.get("type") != "user" or row.get("promptSource") != "sdk" or not (isinstance(entry, str) and entry) \
+            or by_script(row) or row.get(HOST_KEY) or isinstance(row.get("forkedFrom"), dict):
+        return False
+    version = str(row.get("version") or "").split("-")[0].split(".")
+    return all(x.isascii() and x.isdigit() for x in version) and tuple(int(x) for x in version) >= HOST_KEY_SINCE
+
+
 def names_an_agent(text):
     """True when a message opens with a host's line: a bracket that says an agent sent it, not the user."""
     line = text.lstrip().split("\n", 1)[0].lower()
@@ -832,8 +846,8 @@ def not_the_operators(row, text, queued=None):
             or (queued and held.get("commandMode") != "prompt"):
         return "text the tool added"
     by_hand = kind == "human" and row.get("promptSource") in SENT_BY_HAND
-    if by_script(row) and not by_hand:
-        return "a prompt a script sent"
+    if (by_script(row) or lacks_host_key(row)) and not by_hand:
+        return SCRIPT_SENT
     bare = outside_pastes(text)
     if names_an_agent(bare):
         return "a message an agent sent, as its first line says"
@@ -1056,14 +1070,20 @@ def candidates(path):
     # an unlabelled transcript was never read, so holds no ids
     labelled = any("promptSource" in r for r in rows_ if r.get("type") == "user" and safe(message_text, r) is not None)
     by_uuid = {str(r.get("uuid")): r for r in rows_ if r.get("uuid")}
-    out = []
+    out, script = [], False
     for i, r in enumerate(rows_):
+        t, why = safe(read_message, r) or (None, None)
+        if r.get(HOST_KEY) or r.get("type") == "user" and r.get("promptSource") in SENT_BY_HAND:
+            script = False  # a person writes here now
+        elif r.get("promptSource") == "sdk" and t is not None and why in (None, SCRIPT_SENT):
+            script = lacks_host_key(r)
+        if script and t is not None and not why and safe(queued_message, r) and not r["attachment"].get("origin"):
+            why = SCRIPT_SENT  # a queued row never has the key: with no label, it is of whoever sent the prompt before it
         s = epoch(r.get("timestamp")) if isinstance(r.get("timestamp"), str) else None
         if s is None:
             continue
         base = {"seconds": s, "session": stem, "time": r.get("timestamp"), "transcript": path, "row": i,
                 "uuid": r.get("uuid") if isinstance(r.get("uuid"), str) else None}
-        t, why = safe(read_message, r) or (None, None)
         before = labelled and bool(safe(counted_before, r))
         if t is not None and not why:
             t, quotes, own = split_citations(t)
