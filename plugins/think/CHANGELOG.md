@@ -5,7 +5,7 @@
 **Changed - `ideate` no longer names `gauntlet`,** a skill the `magic` plugin has removed. Its closing line offers `think!!`,
 `run!!` and `smart!!`; a blind comparison with a named example is sent to `critic!!`.
 
-**Changed - `interview`:** the Contract section stands first in the skill, its rules unchanged, and the description ends at its
+**Changed - `interview`:** the Contract section stands first in the skill, and the description ends at its
 two triggers; it no longer lists the neighbouring skills it is not.
 
 **Fixed - `advise`:** every option comes with a fact for it and a fact against it, in the brief and in Explained. Called with
