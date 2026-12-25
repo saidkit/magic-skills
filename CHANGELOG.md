@@ -36,7 +36,8 @@ work the same session made says that it is not independent. As a step of a large
   keep their message.
 - **Not verified:** when the lookup does not find your words, the ruling is written and its quote marked as not verified.
   Its document names the searched session as the one that lacks the words, not as their source.
-- **Restated:** the line of a ruling restated on your request holds the whole sentence, not a title cut to 50 characters.
+- **Restated:** the line of a ruling restated on your request holds the whole sentence, not a title cut to 50 characters,
+  and `check` no longer warns about its length.
 - **Documents:** the question quoted is the one you answered, not a status note; a proposal over 500 characters becomes
   points; every refusal names the next step.
 - **Added:** `edit <id>` (changes a ruling in place, dated, with the message that ordered it), `sort`, `convert`, `print`,
@@ -46,7 +47,8 @@ work the same session made says that it is not independent. As a step of a large
 **Fixed - `think-deep`:** a run stops after two rounds in a row without progress, not after one, and a criterion that fails
 twice no longer ends it by itself. An open plan of the same work is taken over instead of a second one being made. A run
 with a decision of yours still open closes as `escalated`, not `done`. The closing message names the skills called. The
-marker, the run file and the self-check line carry no middle dot.
+marker, the run file and the self-check line carry no middle dot; `Parent:` and `Closed:` stand on two lines in a new run
+file.
 
 ## 0.16.0 - 2026-12-17
 
