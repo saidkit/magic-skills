@@ -8,7 +8,7 @@ description: >
   then chooses, verifies its conclusions, and hands the owner the call.
   Activates ONLY on an explicit `/think:advise <question>` or `advise!! <question>` invocation AND NOTHING ELSE —
   NOT `ideate` (diverges options, no decision owed), NOT `smart` (shapes a goal), NOT `critic` (authors a quality
-  bar), NOT a walk of many questions (drive that yourself, calling advise per question). It grounds and recommends ONE
+  bar), NOT a walk of many questions (one call per question). It grounds and recommends ONE
   decision, then STOPS: it never implements the decision and never settles a load-bearing or reserved choice for
   the owner.
 ---
@@ -33,11 +33,11 @@ If it only rules one candidate out — without confirming the survivor clears th
 - **Read-only.** You may ADD an evidence record (under the feature's working directory, or beside the code where there is none); change no existing file; never commit.
 - **The owner decides** anything load-bearing or reserved (an open question or conflict, a manual acceptance) — you recommend, attended or autonomous. Only a reversible detail may be settled and reported.
 - **Compose.** Where a dedicated skill for a step is installed (a decision-record search, `ideate`, `critic`), use it; otherwise do the step inline and say so.
-- **One decision, then STOP** — never implement it, never walk on to the next question.
+- **One decision, then STOP** — never implement it, never walk on to the next question. Called with a list: work the first, name the others as not worked, one call each, and stop.
 
 ## The brief — the last thing you print
 Flush-left, Title Case `###` headings, a blank line between fields, values on their own lines, stop state first,
-`### You Asked` then `### Explained` last (the fields, not the fence); a field never reached prints `n/a` — never
+`### You Asked` then `### Explained` last (print the fields without the code fence); a field never reached prints `n/a` — never
 invent one. If step 4 ran anything, write this whole brief to the evidence record (step 4's, else a new one) and
 print only `### Advise`, `### Record` (path), `### You Asked`, `### Explained`; no experiment: print all, write no file.
 
@@ -64,7 +64,7 @@ none (<the record or fact that settled it>) | one-check: <command> — <result> 
 <the option you recommend and why it won on the evidence, or n/a if none met the criteria>
 
 ### Drawbacks and Consequences
-<what the recommended option costs, and what changes downstream>
+<for every option, what speaks for it and what against it, each a fact; for the recommended one also what it costs and what changes downstream>
 
 ### Owner Decides
 <the choice that is the owner's> | n/a (reversible detail, settled)
@@ -76,7 +76,7 @@ none (<the record or fact that settled it>) | one-check: <command> — <result> 
 <the run explained in plain human language to the owner — see below>
 ```
 
-`### Explained`, for the owner who will not read the fields — about 200 words, in this shape: the answer in one plain sentence; one bullet per option, named and judged exactly as the fields name and judge it; what the run found, at most three bullets with their numbers; 
+`### Explained`, for the owner who will not read the fields — about 200 words, in this shape: the answer in one plain sentence; one bullet per option, named and judged exactly as the fields name and judge it, with a fact for it and a fact against it; what the run found, at most three bullets with their numbers; 
 **Recommend:** the option and its main catch; 
 **You decide:** (optional) one bold line per owner decision with what hangs on it, or that nothing is owed — every `### Owner Decides` item its own line, never merged. 
 Output in plain language, no jargon, command or path; say only what the fields say, each verdict and decision at its exact strength — never "every" into "some", never "one" into "all"; leave details to the fields rather than blur them. Before printing, reread it against the fields and fix every quantity, verdict and option name that differs.
