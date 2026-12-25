@@ -42,8 +42,9 @@ claim + ≥1 evidence + so-what. Everything else may stay unfilled — but only 
 
 ## Sufficiency — three levels, priority L3 > L1 > L2
 
-- **L3 — expert signals (highest).** Answers shortening across 3+ turns, repetition, "enough"/"that's all",
-  repeated "don't know" → wind down honestly to Phase 3. The expert's signal outranks any counter.
+- **L3 — expert signals (highest).** "Enough"/"that's all" said of the interview, not of one question → wind down
+  honestly to Phase 3. Short answers, repetition, "don't know" or a remark off the subject → ask in another way first;
+  still dry → ask him whether to stop. The expert's signal outranks any counter.
 - **L1 — hard limits (mechanical).** Max ~15 questions total · max 3 clarifiers on one topic · max 2
   Phase-3→2 returns. Reaching a limit forces the move to Phase 3.
 - **L2 — minimum slots (lowest).** The L2-required subset filled + a core sentence the expert confirms.

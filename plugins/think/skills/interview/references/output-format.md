@@ -6,7 +6,8 @@ without reflow.
 
 ## Live state block (hidden; rewritten after every answer)
 
-Rewrite this before asking the next question. Keep answer summaries to ≤2 lines each. `show state` prints it.
+Rewrite this before asking the next question. Keep answer summaries to ≤2 lines each. `show state` prints only the slots
+covered, the slots missing and the next question; the rest of the block is the interviewer's own notes.
 
 ```
 ## Interview state — after answer #N
@@ -41,7 +42,7 @@ Rewrite this before asking the next question. Keep answer summaries to ≤2 line
 "<one sentence>" — quality 1–10, missing: <stakes | specifics | surprise>
 
 ### Next move
-- Technique: <which> · Question: <the actual next question> · Why: <the empty slot it targets>
+- Technique: <which>, Question: <the actual next question>, Why: <the empty slot it targets>
 ```
 
 ## Output doc (emitted at close; skill-consumable)
@@ -51,7 +52,7 @@ kept with an explicit flag so a downstream consumer knows what was not extracted
 
 ```
 # Interview material: <topic>
-Date: <date> · Grounded: yes | no (no evidence reachable)
+Date: <date>, Grounded: yes | no (no evidence reachable)
 
 ## Core
 <the one sentence>
@@ -73,7 +74,7 @@ Date: <date> · Grounded: yes | no (no evidence reachable)
 <the non-obvious "thought X, found Y">
 
 ## So-what
-<the actionable takeaway for a reader/consumer>
+<the actionable takeaway for a reader/consumer, as the expert gave or confirmed it; never your own: without one, unfilled>
 
 ## Unfilled slots
 - <slot>: not extracted — <why: expert couldn't reach it | out of scope | no evidence>
