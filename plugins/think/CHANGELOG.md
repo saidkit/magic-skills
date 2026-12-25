@@ -8,6 +8,25 @@
 **Changed - `interview`:** the Contract section stands first in the skill, its rules unchanged, and the description ends at its
 two triggers; it no longer lists the neighbouring skills it is not.
 
+**Fixed - `advise`:** every option comes with a fact for it and a fact against it, in the brief and in Explained. Called with
+a list of questions, it works the first, names the others as not worked, and stops.
+
+**Fixed - `ideate`:** one of the winners is recommended, with the reason. When the call does not say which problem is meant,
+it asks and stops. Of ideas that solve the problem equally well the smaller ranks higher, and the answer says why a smaller
+one lost. The output has no middle dots, and `critic` is asked for its attack on the ideas only.
+
+**Fixed - `interview`:** one short answer or a remark off the subject no longer ends the interview; the expert is asked in
+another way, and then whether to stop. The takeaway is the expert's or the slot stays unfilled. `show state` shows what is
+covered, what is missing and the next question, without the interviewer's own notes. The document has no middle dots. The
+part that set the skill apart from its neighbours is gone.
+
+**Fixed - `reflect`:** a correction that may hold once or always becomes a standing rule with its value, and the doubt is
+marked. The skill says "extract" where it said "distil", also in the heading of its answer. Text and template agree.
+
+**Changed - `smart` goes on when you asked for the goal and the run in one message:** it prints the goal and starts the run at
+once, and stops there only when a question about the goal is open. The start line is one command, `run!!`, with the goal
+written out, ready to paste. "Nothing built" is not printed when the same message also asked for the run.
+
 ## 0.6.2 - 2026-11-05
 
 **Fixed - `advise` step 4 line rejoined.** A line break inside step 4 had split off "5." so it read as a second

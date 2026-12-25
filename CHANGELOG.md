@@ -17,11 +17,12 @@ prompt that builds to a named example, use `critic!! <target> as prompt`; to hav
 example, use the `drive!!` macro. The `prompt` skill no longer names it.
 
 **Fixed - `think`:** `continue` with no path names the unfinished runs it finds, exported ones too, and asks which.
-`status` checks the files for what is really left when you ask that; otherwise it reports the ticks.
+`status` reports the ticks; ask in plain words what is really left, with `/magic:think status` or after its answer, and it
+checks the files.
 
 **Fixed - `critic`:** a plain call shows the bar and goes on with the review instead of waiting for a go. A review gives its
 findings in the reply and leaves no review file unless you ask for one or a running process names the file. A review of
-work the same session made says that it is not independent. As a step of a larger plan it hands over the bar and stops.
+work the same session made says that it is not independent. As a step of a larger plan it hands over the bar only.
 `as prompt` prints plain sentences, not a form with labels.
 
 **Changed - `ruled` records what you ask for, and only that.**
@@ -34,21 +35,24 @@ work the same session made says that it is not independent. As a step of a large
 - **Whose message counts:** every message you sent, pasted, queued and unlabelled ones included, unless the transcript
   marks it as another's. Another skill's command and a quote with no words of yours are still refused. Ids already written
   keep their message.
+- **A program's prompt:** a prompt sent by a program that was started inside a host session is refused, no longer taken for
+  your message.
 - **Not verified:** when the lookup does not find your words, the ruling is written and its quote marked as not verified.
   Its document names the searched session as the one that lacks the words, not as their source.
-- **Restated:** the line of a ruling restated on your request holds the whole sentence, not a title cut to 50 characters,
-  and `check` no longer warns about its length.
+- **Restated:** the line of a ruling restated on your request holds the whole sentence, not a title cut to 50 characters.
+  `check` accepts any line of up to 100 characters that repeats the one point of its document under a shorter heading.
 - **Documents:** the question quoted is the one you answered, not a status note; a proposal over 500 characters becomes
   points; every refusal names the next step.
-- **Added:** `edit <id>` (changes a ruling in place, dated, with the message that ordered it), `sort`, `convert`, `print`,
-  separate rulings on request, a restatement on request, and marking in plain words.
+- **Added:** `edit <id>` (changes a ruling in place, dated, with the message that ordered it; a restated one may keep
+  a line of up to 100 characters), `sort`, `convert`, `print`, separate rulings on request, a restatement
+  on request, and marking in plain words.
 - **Language:** the line follows the project's language rule, else your message.
 
 **Fixed - `think-deep`:** a run stops after two rounds in a row without progress, not after one, and a criterion that fails
 twice no longer ends it by itself. An open plan of the same work is taken over instead of a second one being made. A run
-with a decision of yours still open closes as `escalated`, not `done`. The closing message names the skills called. The
-marker, the run file and the self-check line carry no middle dot; `Parent:` and `Closed:` stand on two lines in a new run
-file.
+left with only what it cannot repair, such as a decision of yours or a missing access, closes as `escalated`,
+not `done`. The closing message names the skills called. The marker, the run file and the self-check line carry
+no middle dot; `Parent:` and `Closed:` stand on two lines in a new run file.
 
 ## 0.16.0 - 2026-12-17
 
