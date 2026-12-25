@@ -1,7 +1,7 @@
 ---
 name: smart
 description: >
-  Front-door goal-shaper: turn a vague goal into a think-deep-ready statement carrying the two properties a run needs — Measurable (a success signal a gate can evaluate) and Convergent (a reachable stop, not "as good as possible") — with light Specific/Relevant (anti-drift) + Achievable (feasibility) checks, then hand off to think!! / run!! (and critic!! for a quality bar). It shapes the GOAL (aka IFR); it never authors the Done-when or the bar. Emit and STOP.
+  Front-door goal-shaper: turn a vague goal into a think-deep-ready statement carrying the two properties a run needs — Measurable (a success signal a gate can evaluate) and Convergent (a reachable stop, not "as good as possible") — with light Specific/Relevant (anti-drift) + Achievable (feasibility) checks, then hand off to think!! / run!! (and critic!! for a quality bar). It shapes the GOAL (aka IFR); it never authors the Done-when or the bar. Emit and STOP, unless the same message orders the run.
   Activates ONLY on an explicit `/think:smart <goal>` or `smart!! <goal>` invocation AND NOTHING ELSE.
 ---
 

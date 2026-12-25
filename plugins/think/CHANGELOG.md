@@ -26,7 +26,7 @@ marked. The skill says "extract" where it said "distil", also in the heading of 
 **Changed - `smart` goes on when you asked for the goal and the run in one message:** it prints the goal and starts the run at
 once, and stops there only when a question about the goal is open. The start line is one command, `run!!`, with the goal
 written out, ready to paste; it adds no demand from the watch-outs. When the same message also asked for the run, neither the
-start line nor "nothing built" is printed.
+start line nor "nothing built" is printed. The description and the README say so too.
 
 **Changed - separators:** the skill texts and this changelog use commas, slashes or hyphens where they had middle dots. No rule
 changes.
