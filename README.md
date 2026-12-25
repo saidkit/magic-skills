@@ -75,7 +75,8 @@ Validate before opening a PR:
 
 ```bash
 claude plugin validate .
-claude plugin validate ./plugins/magic --strict
+claude plugin validate --strict ./plugins/magic
+claude plugin validate --strict ./plugins/think
 ```
 
 ## License
