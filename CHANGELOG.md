@@ -39,6 +39,11 @@ work the same session made says that it is not independent. As a step of a large
   separate rulings on request, a restatement on request, and marking in plain words.
 - **Language:** the line follows the project's language rule, else your message.
 
+**Fixed - `think-deep`:** a run stops after two rounds in a row without progress, not after one, and a criterion that fails
+twice no longer ends it by itself. An open plan of the same work is taken over instead of a second one being made. A run
+with a decision of yours still open closes as `escalated`, not `done`. The closing message names the skills called. The
+marker, the run file and the self-check line carry no middle dot.
+
 ## 0.16.0 - 2026-12-17
 
 **Added - `roadmap` (`/magic:roadmap`).** Reads and changes one todo-md/2 roadmap file through a bundled script:

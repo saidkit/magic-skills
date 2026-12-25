@@ -5,7 +5,8 @@ for how that id is derived and minted. Every `magic:think-*` **executor** (think
 mode) mints ids by this one rule; the `magic:think` **manager** reads these ids and never derives them.
 
 ## Id derivation + minting
-A fresh run **mints** an id, checking the scratchpad once:
+A run that takes over an open plan of the same work keeps that plan's id and file. A fresh run **mints** an id,
+checking the scratchpad once:
 - **Candidate** = a **task slug** — lowercase the deliverable, drop stop-words, first ~4 significant
   tokens, hyphen-joined. For a **nested** run the candidate is the launcher's id + `-<k>` (`k` = next
   unused child number; it only *seeds* the candidate — the **minted id is authoritative**, never
