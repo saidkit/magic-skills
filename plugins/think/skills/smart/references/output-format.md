@@ -30,9 +30,9 @@ Convergent [✓]:
 - <reachable termination — "done when the signal holds", not "perfect">
 
 ### Watch-outs
-- <Achievable / Relevant / feasibility flags, if any>
+- <Achievable / Relevant / feasibility flags, if any; for a quality target: pin the bar first with critic!!>
 
 ### Usage
-→ run it: think!! <goal> · run!! <goal>   (quality target? pin the bar first: critic!! <goal>)
+run!! <the goal with its signal and its stop, written out in full; nothing else on this line>
 
-Then a one-line close: `STOP — goal shaped (Measurable + Convergent); no Done-when authored, nothing built.` (standalone MAY offer to drive it with think!! on confirm).
+Then a one-line close, left out when the same message also asked for the run: `STOP — goal shaped (Measurable + Convergent); no Done-when authored, nothing built.` (standalone MAY offer to drive it with think!! on confirm).
