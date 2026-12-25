@@ -51,7 +51,9 @@ end, the looks it must win and the limit of passes. As a step of a larger plan i
 - **Language:** the line follows the project's language rule, else your message.
 
 **Fixed - `think-deep`:** a run stops after two rounds in a row without progress, not after one, and a criterion that fails
-twice no longer ends it by itself. An open plan of the same work is taken over instead of a second one being made. A run
+twice no longer ends it by itself. A halt or a limit that the `Done-when` itself states ends the run when it is reached.
+An open plan of the same work is taken over instead of a second one being made; it is looked for before the task is
+restated, so its conditions are in the list you see. A run
 left with only what it cannot repair, such as a decision of yours or a missing access, closes as `escalated`,
 not `done`. The closing message names the skills called. The marker, the run file and the self-check line carry
 no middle dot; `Parent:` and `Closed:` stand on two lines in a new run file.
