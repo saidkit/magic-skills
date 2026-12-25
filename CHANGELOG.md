@@ -12,6 +12,9 @@
 
 ## Unreleased
 
+**Fixed - `think`:** `continue` with no path names the unfinished runs it finds, exported ones too, and asks which.
+`status` checks the files for what is really left when you ask that; otherwise it reports the ticks.
+
 **Fixed - `critic`:** a plain call shows the bar and goes on with the review instead of waiting for a go. A review gives its
 findings in the reply and leaves no review file unless you ask for one or a running process names the file. A review of
 work the same session made says that it is not independent. As a step of a larger plan it hands over the bar and stops.

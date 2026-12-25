@@ -47,6 +47,8 @@ Terminal runs (a Gate-log verdict line, or the legacy header-only `Closed: done|
 Show the **current think tree** — the live leaf and its `Parent` lineage, root → leaf, each node with its
 step `k/total` and `Closed` state, the live leaf marked. No un-closed run ⇒ report **no live tree** (point
 at `list all`).
+Only when the operator asks what is really left: check each open step against the files it names, say which are in
+fact done and which remain, and change nothing.
 
 ## clear [all]
 Delete protocol files, safety-scoped:
@@ -64,9 +66,11 @@ reconstruct logic.
 **Copy** (never move) `think-<id>.md` to a durable dir (default `docs/working/<feature>/`). Keep the
 filename; version-suffix on a clash; leave the scratchpad original for the live run. Run export before a planned `/clear`: a clear rotates the scratchpad.
 
-## continue <path>
-Re-enter think-deep on an **externally exported** protocol file by **explicit path** (no auto-discovery).
-The manager first flattens a `Parent:` pointing at a gone scratchpad to a root (one-line notice; ASK if >1
+## continue [<path>]
+Re-enter think-deep on an **externally exported** protocol file by its path. No path ⇒ never enter one unasked: look for
+un-closed `think-*.md` in the scratchpad and the export folders (`docs/working/*/`), name each with its path and
+ticked / total steps, and ask which (one from the scratchpad goes through `resume`); none ⇒ say so and ask for a path.
+With a path, the manager first flattens a `Parent:` pointing at a gone scratchpad to a root (one-line notice; ASK if >1
 candidate root), then hands off to `Skill(magic:think-deep)`, which mints a fresh scratchpad id on entry.
 
 ## When NOT to use
