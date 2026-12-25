@@ -1,6 +1,6 @@
 # `magic` — plain-language guide to the operator skills
 
-Eleven small, stack-agnostic skills for staying on top of a long working session: refresh your context, audit your progress, explain things simply, hand off cleanly, run a multi-step job carefully, manage its run files, hold work to a quality bar, write a prompt in your own voice, record your rulings, keep a work log in a note, and keep a roadmap file valid. You invoke each by typing a short word - no setup, no config. Part of [MagicKit](https://github.com/saidkit/magic-skills).
+Ten small, stack-agnostic skills for staying on top of a long working session: refresh your context, audit your progress, explain things simply, hand off cleanly, run a multi-step job carefully, manage its run files, hold work to a quality bar, record your rulings, keep a work log in a note, and keep a roadmap file valid. You invoke each by typing a short word - no setup, no config. Part of [MagicKit](https://github.com/saidkit/magic-skills).
 
 Every skill below has its full instructions in `skills/<name>/SKILL.md`. This page is the tour, with a couple of real "you type -> you get" samples each.
 
@@ -15,7 +15,6 @@ Every skill below has its full instructions in `skills/<name>/SKILL.md`. This pa
 | **think-deep** | Runs a multi-step job and verifies the result | `/magic:think-deep`, `think!!`, `run!!` |
 | **think** | Manages think-deep's run files — list, resume, clean up, move | `think!! list`, `/magic:think` |
 | **critic** | Turns "make it good" into a finish line, then reviews | `critic!!` / `criticize!!` |
-| **prompt** | Writes a new prompt in your own voice from your saved prompt library | `prompt!!` |
 | **ruled** | Records your rulings in your own words, quotes looked up in the session transcript | `ruled!!` / `/magic:ruled` |
 | **worklog** | Keeps a work log in a note: one step per request, your request quoted with a short result | `/magic:worklog on <note>` |
 | **roadmap** | Reads and changes a roadmap file in the todo-md format; the ids, authors and boxes are written for you | `/magic:roadmap` or plain words |

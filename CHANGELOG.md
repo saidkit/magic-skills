@@ -14,7 +14,10 @@
 
 **Removed - `gauntlet` (breaking):** the skill is gone, and `gauntlet!!` and `/magic:gauntlet` no longer do anything. For a
 prompt that builds to a named example, use `critic!! <target> as prompt`; to have it built and reviewed against the
-example, use the `drive!!` macro. The `prompt` skill no longer names it.
+example, use the `drive!!` macro.
+
+**Removed - `prompt` (breaking):** the skill is gone, and `prompt!!` and `/magic:prompt` no longer do anything; no other skill
+takes its place. Your prompt library stays as you left it, a plain file; the `MAGIC.prompts` key is no longer read.
 
 **Fixed - `think`:** `continue` with no path names the unfinished runs it finds, exported ones too, and asks which.
 `status` reports the ticks; ask in plain words what is really left, with `/magic:think status` or after its answer, and it
