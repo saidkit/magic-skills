@@ -18,8 +18,9 @@ for findings, not repairs, unless the operator wants repairs.
 Review <target> against <STANDARD-FILE>, the current version (<how that is known>). Go rule by
 rule, try to break it, and look hardest at <the money/data paths>. <Cheap check> has to pass too,
 but passing it proves nothing by itself. Tell me what is wrong, worst first, with the line, and
-change nothing. Stop when no serious fault is open and a fresh pass finds nothing new; after three
-passes stop anyway and give me what is left.
+change nothing. Stop when no serious fault is open and a fresh pass finds nothing new. Stop at once
+if a pass finds worse faults than the one before, and after three passes in any case; then give me
+what is left.
 ```
 
 **C target (subjective / perceptual) — task, build, bar:**
