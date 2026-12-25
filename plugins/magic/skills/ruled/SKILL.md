@@ -246,8 +246,10 @@ Only when the operator says to edit the ruling itself; any other change is a cor
 
 1. Get the id of the message that orders the edit with `find --quote`.
 2. Run `rulings.py edit <list> <id> --text "<the ruling as it now reads>" --by <id of that message>`. The text is at
-   most 50 characters; add one `--point "<text>"` per point when the document holds several. When the lookup does
-   not find the message, pass `--by-words -` in place of `--by`, with the operator's words on standard input.
+   most 50 characters; for a restated ruling whose line is longer than that, at most 100, with
+   `--title "<the document's heading, at most 50>"` when the new text is over 50. Add one
+   `--point "<text>"` per point when the document holds several. When the lookup does not find the message, pass
+   `--by-words -` in place of `--by`, with the operator's words on standard input.
 3. The script changes the line and its document together, keeps the id, and adds the date and the order; a ruling with
    no document gets one. In a document it created, correct what the output names.
 4. Run `check` on the list and print its output.

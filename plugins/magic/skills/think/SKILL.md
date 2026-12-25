@@ -47,8 +47,8 @@ Terminal runs (a Gate-log verdict line, or the legacy header-only `Closed: done|
 Show the **current think tree** — the live leaf and its `Parent` lineage, root → leaf, each node with its
 step `k/total` and `Closed` state, the live leaf marked. No un-closed run ⇒ report **no live tree** (point
 at `list all`).
-Only when the operator asks what is really left: check each open step against the files it names, say which are in
-fact done and which remain, and change nothing.
+Only when the operator asks in plain words what is really left, with `/magic:think status` or after its answer: check
+each open step against the files it names, say which are in fact done and which remain, and change nothing.
 
 ## clear [all]
 Delete protocol files, safety-scoped:

@@ -469,9 +469,13 @@ def is_path_token(tok):
 
 
 def restated(text, path):
-    """The line holds the one point of its ruling document: a restatement, written to be read alone."""
-    points = [ln.partition(". ")[2].strip() for ln in sections(read_lines(path) or []).get("The ruling", []) if ln.strip()]
-    return len(points) == 1 and points[0].rstrip(".") == text.strip().rstrip(".")
+    """The line has the form of a restatement: over a title's cap and within a point's, it holds the one point of its
+    ruling document, whose heading is a title of its own."""
+    lines = read_lines(path) or []
+    points = [ln.partition(". ")[2].strip() for ln in sections(lines).get("The ruling", []) if ln.strip()]
+    heading = next((ln.split(": ", 1)[1].strip() for ln in lines if ln.startswith("# Ruling ") and ": " in ln), "")
+    return TITLE_LIMIT < len(text) <= POINT_LIMIT and 0 < len(heading) <= TITLE_LIMIT and len(points) == 1 \
+        and points[0].rstrip(".") == text.strip().rstrip(".")
 
 
 def terse_warnings(path):
@@ -1783,9 +1787,9 @@ def line_with(ln, m, text, link=None):
     return new
 
 
-def edited_document(old, text, points, bullet, words, name):
+def edited_document(old, text, points, bullet, words, name, heading=None):
     """(a ruling document with a new title and points, an edited bullet and one more quote, every other line kept;
-    whether its ruling changes)."""
+    whether its ruling changes). The title is the text, unless a heading is given."""
     end = "\r" if "\r\n" in old else ""
     lines = old.split("\n")
     heads = [(k, heading2(ln.rstrip("\r"))) for k, ln in enumerate(lines)]
@@ -1809,7 +1813,7 @@ def edited_document(old, text, points, bullet, words, name):
                           "pass every point of the ruling as it now reads, one --point each")
         points = [text]
     now_points = ["%d. %s" % (n, p) for n, p in enumerate(points, 1)]
-    new_title = lines[title[0]].split(": ", 1)[0] + ": " + text
+    new_title = lines[title[0]].split(": ", 1)[0] + ": " + (heading or text)
     asked = quote(words).split("\n")
     out = lines[:a + 1] + [x + end for x in [""] + now_points + ([""] if b < len(lines) else [])] + lines[b:]
     if b == len(lines):
@@ -1951,7 +1955,9 @@ def cmd_edit(root, args):
         if os.path.basename(path) != LIST_NAME or not os.path.isfile(path):
             raise Refused("%s is not a rulings list" % args.target, "name the %s, or its folder" % LIST_NAME)
         text, points = args.text.strip(), [p.strip() for p in args.point] if args.point else None
-        for what, value, cap in [("the text", text, TITLE_LIMIT)] + [("a point", p, POINT_LIMIT) for p in points or []]:
+        heading = args.title.strip() if args.title is not None else None
+        for what, value, cap in [("the text", text, POINT_LIMIT)] + [("a point", p, POINT_LIMIT) for p in points or []] \
+                + ([("the title", heading, TITLE_LIMIT)] if heading is not None else []):
             if not value or breaks(value):
                 raise Refused("%s must be one line with words in it" % what, "write it as one sentence")
             if len(value) > cap:
@@ -1964,6 +1970,14 @@ def cmd_edit(root, args):
                           "replaced it")
         folder = os.path.dirname(path)
         own = own_document(root, path, rid, m["links"])
+        long = len(text) > TITLE_LIMIT
+        if long and not (own and points in (None, [text]) and restated(m["text"], resolve(root, path, own))):
+            raise Refused("the text is %d characters, over %d: %s" % (len(text), TITLE_LIMIT, text[:60]),
+                          "shorten it, and give the ruling in full with --point, one per point")
+        if long != (heading is not None):
+            raise Refused("a text over %d characters needs a --title for the document" % TITLE_LIMIT if long else
+                          "--title goes only with a text over %d characters" % TITLE_LIMIT,
+                          "pass --title with a heading of at most %d characters" % TITLE_LIMIT if long else "leave --title out")
         words, by = order_of(root, args, rid)
         bullet = "%s %s, %s" % (EDITED_BULLET, iso_of(now())[:10], by)
         message = None
@@ -1971,7 +1985,7 @@ def cmd_edit(root, args):
             doc, link = resolve(root, path, own), None
             if os.path.islink(doc) or not os.path.isfile(doc):
                 raise Refused("%s is not a plain file" % own, "put the document itself in the list's folder")
-            body, changed = edited_document(read_text(doc), text, points, bullet, words, own)
+            body, changed = edited_document(read_text(doc), text, points, bullet, words, own, heading)
         else:
             changed = points is not None
         if m["text"] == text and not changed:
@@ -2355,8 +2369,9 @@ def main(argv=None):
                                                        " document together, the id kept")
     ep.add_argument("target", help="the rulings.md, or its folder")
     ep.add_argument("id", help="the WR-id of the ruling")
-    ep.add_argument("--text", required=True, help="the ruling as it now reads, in one sentence of at most %d characters"
-                                                  % TITLE_LIMIT)
+    ep.add_argument("--text", required=True, help="the ruling as it now reads, in one sentence of at most %d characters,"
+                                                  " or %d for a restated one" % (TITLE_LIMIT, POINT_LIMIT))
+    ep.add_argument("--title", help="the document's heading, at most %d characters; only with a longer --text" % TITLE_LIMIT)
     ep.add_argument("--point", action="append", help="a point of the ruling as it now reads, once per point; with none,"
                                                      " the text is the one point")
     eg = ep.add_mutually_exclusive_group(required=True)

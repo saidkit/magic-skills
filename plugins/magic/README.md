@@ -31,8 +31,6 @@ Sweeps back through a long conversation and hands you a short recap: recent acti
   **You get:** *"Recent: refactored the checkout page, fixed two failing tests. State: payment step works; the confirmation email is still stubbed. Constraints you set: keep it TypeScript, no new dependencies. Next: (1) wire up the real email, (2) test the empty-cart case, (3) update the changelog."*
 - **You type:** `refresh!!` *(early in a short chat)* → a brief note that there isn't much to refresh yet — it's all still on screen.
 
-*Full guide: `skills/refresh/README.md`*
-
 ## audit — the full status check-up
 Reconstructs the whole task end-to-end and lays it out as a **status ledger** — every step marked Done / In progress / Blocked / Not started / Superseded, with evidence and a next action — then the blockers and the remaining path. Then stops.
 
@@ -48,16 +46,12 @@ Reconstructs the whole task end-to-end and lays it out as a **status ledger** �
   ```
 - **You type:** `audit!!` *(before a handoff)* → the same audit, so nothing quietly falls through the cracks.
 
-*Full guide: `skills/audit/README.md`*
-
 ## explain — explain it in plain English
 A jargon-free explanation of where things stand or what something means — the gist, the current state, and the practical "so what." No code, no status tables.
 
 - **You type:** `explain!! what this change actually does`
   **You get:** a couple of plain sentences — what it's for, what's different now, and why it matters, without walking through the code.
 - **You type:** `explain!! give me something I can send to a non-technical teammate` → one clear, shareable sentence you can paste into a message.
-
-*Full guide: `skills/explain/README.md`*
 
 ## session — save your place for a new chat
 Writes a handoff file so tomorrow's session (or a teammate's) starts warm: what's done, in progress, and blocked, the decisions and why, and pointers to the files that matter. It confirms the details with you first.
@@ -66,8 +60,6 @@ Writes a handoff file so tomorrow's session (or a teammate's) starts warm: what'
   **You get:** *"Before I save — this is the billing feature, id `PROJ-01`, session 2. Sound right?"* Once you confirm, it writes `working/PROJ-01/session-2.md` and tells you it's saved. Next chat: *"read `working/PROJ-01/session-2.md` and let's keep going."*
 - **You type:** `session!!` *(handing off to a teammate)* → the same quick confirm, then a file their chat can open to get the full picture — no long write-up needed from you.
 
-*Full guide: `skills/session/README.md`*
-
 ## think-deep — a careful worker for multi-step jobs
 Breaks a task into a short plan, does each step with a self-check, then verifies the whole result against your "done when…" criteria — looping to fix whatever failed. Three ways to call it, by how hands-on you want to be.
 
@@ -75,16 +67,12 @@ Breaks a task into a short plan, does each step with a self-check, then verifies
   **You get:** a plan, each step done with a self-check, a final run against "tests pass," and a short report — fully hands-off.
 - **You type:** `think!! migrate the CSV import feature to the new config format` → the task restated with a plan for your **approval**, then it works through each step with checks.
 
-*Full guide: `skills/think-deep/README.md`*
-
 ## critic — turn a fuzzy goal into a finish line
 Pins a vague standard ("make it good", "as good as that page") into a concrete, finishable **done-when**, then reviews your target against it — so a quality loop can actually stop.
 
 - **You type:** `critic!! review the pricing page against ref/hero.png`
   **You get:** a blind side-by-side bar from your example image, a ranked list of what's off (spacing, color, alignment), and **zero edits** to your files.
 - **You type:** `critic!! get the checkout flow to production quality +fix` → a done-when of "zero serious issues and tests green," then the fixes applied until it clears the bar. *(Default is review, which never edits; add `+fix` only when you want changes.)*
-
-*Full guide: `skills/critic/README.md`*
 
 ---
 
