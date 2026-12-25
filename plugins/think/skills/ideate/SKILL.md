@@ -10,7 +10,7 @@ description: >
 Explore the solution space *before* committing: **diverge → adversarially judge → select top-N**. The missing front-door — every other skill assumes the target is already chosen. Compose the judge (`critic`), never hand-roll it; **run** the loop and return the winners; then **STOP** — selection is not execution.
 
 ## Invocation & parameters
-`/think:ideate <problem>` or `ideate!! <problem>` — `<problem>` = a question · goal · decision. Optional trailing param:
+`/think:ideate <problem>` or `ideate!! <problem>` — `<problem>` = a question, goal, decision. Optional trailing param:
 
 | Param | Effect |
 |---|---|

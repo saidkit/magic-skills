@@ -56,7 +56,7 @@ magic-skills/                            (marketplace-of-one)
 ├── .claude-plugin/marketplace.json      marketplace: magickit
 ├── plugins/magic/                       the plugin
 │   ├── .claude-plugin/plugin.json
-│   ├── skills/                          refresh · audit · session · think-deep
+│   ├── skills/                          refresh, audit, session, think-deep
 │   └── README.md
 ├── guides/
 │   ├── CLAUDE.md                        the paste-in macro block

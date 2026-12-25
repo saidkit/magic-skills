@@ -41,7 +41,7 @@ job spec because it carries what the terse form points at.)
 - **Never invent the bar in prose.** Render only what Phase 1/2 pinned; if a beat is missing,
   the contract is incomplete — go back, don't paper over it in prose.
 - **Terse points, full enumerates** — same contract, two audiences (a teammate who can open the
-  standard file · a stranger who can't).
+  standard file, a stranger who can't).
 - **The stop is non-negotiable in both** — a rendered prompt without a bounded stop is the
   absolute-score non-termination trap the whole skill exists to prevent.
 - **A render is an export, not a run** — emitting prose is a terminal exit (`as prompt`), never a

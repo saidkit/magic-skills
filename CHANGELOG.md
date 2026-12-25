@@ -55,6 +55,9 @@ left with only what it cannot repair, such as a decision of yours or a missing a
 not `done`. The closing message names the skills called. The marker, the run file and the self-check line carry
 no middle dot; `Parent:` and `Closed:` stand on two lines in a new run file.
 
+**Changed - separators:** the skill texts, the READMEs, the macro guide and this changelog use commas, slashes or hyphens where
+they had middle dots. No rule changes.
+
 ## 0.16.0 - 2026-12-17
 
 **Added - `roadmap` (`/magic:roadmap`).** Reads and changes one todo-md/2 roadmap file through a bundled script:
@@ -235,11 +238,11 @@ heavy — no critic loop, no embeddings. Guards: exit-coded `harness.sh` (14 che
 
 **Changed — operator macros migrated to the `!!` command ontology.** Every operator macro is now named
 from intent and marked by a double bang — the sole macro marker; single-`!` and bare-word forms are
-retired. `auror!`→`run!!` · `auror locomotor!`→`drive!!` · `expelliarmus!`→`proceed!!` ·
-`silencio!`→`task-comments!!` · `locomotor!`→`resume!!` · `lumos!`→`precedent!!` · `think!`→`think!!` ·
-`said!`→`said!!` · `flow!`→`flow!!` · `gauntlet!`→`gauntlet!!` · `web!`→`web!!`. **Full uniformity** —
-every operator-invoked skill trigger migrates too: `critic!`→`critic!!` · `criticize!`→`criticize!!` ·
-`smart!`→`smart!!` · `ideate!`→`ideate!!` · `session!`→`session!!`. Three skills whose operator identity
+retired. `auror!`→`run!!`, `auror locomotor!`→`drive!!`, `expelliarmus!`→`proceed!!`,
+`silencio!`→`task-comments!!`, `locomotor!`→`resume!!`, `lumos!`→`precedent!!`, `think!`→`think!!`,
+`said!`→`said!!`, `flow!`→`flow!!`, `gauntlet!`→`gauntlet!!`, `web!`→`web!!`. **Full uniformity** —
+every operator-invoked skill trigger migrates too: `critic!`→`critic!!`, `criticize!`→`criticize!!`,
+`smart!`→`smart!!`, `ideate!`→`ideate!!`, `session!`→`session!!`. Three skills whose operator identity
 *is* the ontology were renamed end-to-end: **`revelio`→`refresh`** (`refresh!!`), **`pensieve`→`audit`**
 (`audit!!`), and **`muggle`→`explain`** (`explain!!`) — dir, frontmatter `name`, `description` trigger,
 and guide. (`explain!!` coexists with the pre-existing personal `explain!!` macro.)
@@ -251,8 +254,8 @@ cross-references moved. `guides/operator-macros.md` rewritten to the `!!`-only o
 
 **Added — `magic:think` run manager.** A new skill managing the `think-<id>.md` protocol files think-deep
 writes to the session scratchpad — the manager to think-deep's executor. Six verbs: `list` (outline the
-unfinished runs) · `status` (the current run's tree) · `clear` (sweep terminal runs, never a live leaf
-without confirm) · `resume` (re-enter a run) · `export` / `continue` (the opt-in cross-session bridge). It
+unfinished runs), `status` (the current run's tree), `clear` (sweep terminal runs, never a live leaf
+without confirm), `resume` (re-enter a run), `export` / `continue` (the opt-in cross-session bridge). It
 **composes** think-deep — reads its live-leaf / `Parent:` / `Closed:` / marker model, hands
 `resume`/`continue` to `Skill(magic:think-deep)`, and never forks its reconstruct logic. The `think!` macro
 gains an **operand-guarded** front-dispatch: a verb routes to the manager only as the operative token (bare,
@@ -272,7 +275,7 @@ accepted; 0 open P0/P1.
 setup, so the marker printed once at launch then vanished (the per-step Report is per-step, and the
 Phase-3 gate / Phase-4 repair tails carried no id — the long tails where a compaction lands). It is now a
 **turn-level invariant** beside the `Language` rule: every live-run turn leads with `[think] <id>`,
-phase-scoped (`· step N/total` / `· gate` / `· iter K` / `· done` / `· escalated`), nested flips to the
+phase-scoped (`- step N/total` / `- gate` / `- iter K` / `- done` / `- escalated`), nested flips to the
 active leaf; the launch line `▶ think-deep <id>` is rescoped to the first turn. Guards: harness S24
 (fixed-string — `[think]` is a `grep -E` char class) + S16 tightened; fixtures F13; EVAL B15.
 
@@ -292,7 +295,7 @@ Guards: harness S15–S22; fixtures F9–F12; independent-critic accepted.
 dropped the native todo/Task tools (`TodoWrite`, `TaskCreate`/`TaskUpdate`/`TaskList`) from the tool
 manifest, so the 0.3.3–0.3.10 native path bound nothing. The 3-tier `Bind the step tracker` block, the
 `task-tracker:` hint, and the native ownership machinery are withdrawn; step tracking returns to a single
-scratchpad protocol file. The verification layer (`Done-when` · gate · `Gate log` · converge/escalate) is
+scratchpad protocol file. The verification layer (`Done-when`, gate, `Gate log`, converge/escalate) is
 unchanged — a ticked step never closes the run, only the gate does.
 
 **Added — per-run isolation + compaction-resume.** The old fixed filename clobbered itself under
@@ -345,7 +348,7 @@ test copies — so the lean explicit-only description was kept, which the pass a
 
 **Changed — `critic` now authors objective/repair-loop contracts, not just blind-comparative ones.**
 `critic` previously framed itself as comparative-only and hard-blocked whenever no external reference
-existed — yet its library already shipped non-perceptual **T** bars (software feature · API · refactor ·
+existed — yet its library already shipped non-perceptual **T** bars (software feature, API, refactor,
 data) that were unreachable through that gate. A new **Phase 0 — Classify** routes the target to **C**
 (subjective/perceptual → blind A/B vs a reference), **T** (objective/spec → adversarial review to
 *0 open P0/P1 and nothing new*, attacker stance for money/data/security, or the executed form), or
@@ -366,7 +369,7 @@ findings, edits nothing**; stops when a pass finds nothing new), and **repair** 
 fix to *0 open P0/P1 + nothing new*, the only exit that edits). The review-not-repair default means
 "criticize what X generated" never silently rewrites the thing under review. The skill now self-triggers
 on `/magic:critic` **or** the bare `critic!` alias (frontmatter), and an **Invocation & parameters** table
-documents the mode parameter (`+fix` · `as prompt` / `as full prompt` · `park`; default = review). No
+documents the mode parameter (`+fix`, `as prompt` / `as full prompt`, `park`; default = review). No
 operator macro is needed — classify/gate/exits are all self-enforced, so the trigger lives in the skill,
 not the always-loaded block.
 
@@ -412,7 +415,7 @@ target ("as good as X", "world-class", "on-brand") into a pinned **K-of-N** `Don
 `think-deep` acceptance loop converges on. It authors the contract and hands off — never runs the loop
 itself. MagicKit is now five skills: `revelio`, `pensieve`, `session`, `think-deep`, `critic`.
 
-**Changed — operator macros.** `said!` / `flow!` reworked to the 3-slot **Invoke · Compose · Drive**
+**Changed — operator macros.** `said!` / `flow!` reworked to the 3-slot **Invoke, Compose, Drive**
 shape over their skills' `goal:` control lines; `auror locomotor!` now drives the critic/gauntlet.
 
 ## 0.3.0 — 2026-08-09

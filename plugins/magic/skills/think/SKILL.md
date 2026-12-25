@@ -3,8 +3,8 @@ name: think
 description: >
   Run-manager for magic:think-deep — observe, resume, clean up, and move the run-scoped
   think-<id>.md protocol files think-deep writes to the session scratchpad. The manager to
-  think-deep's executor. Verbs: list · status · clear · resume · export · continue.
-  Activates ONLY on "/magic:think <verb>" or "think!! <verb>" where <verb> ∈ list|status|clear|resume|export|continue is the operative token — alone, or with a lone operand (all · an id · a path) — AND NOTHING ELSE. NOT for task execution: a verb followed by a free-form task phrase (e.g. "think!! clear up the spec") runs magic:think-deep.
+  think-deep's executor. Verbs: list, status, clear, resume, export, continue.
+  Activates ONLY on "/magic:think <verb>" or "think!! <verb>" where <verb> ∈ list|status|clear|resume|export|continue is the operative token — alone, or with a lone operand (all, an id, a path) — AND NOTHING ELSE. NOT for task execution: a verb followed by a free-form task phrase (e.g. "think!! clear up the spec") runs magic:think-deep.
 ---
 
 # Think — magic:think-deep run manager
@@ -36,7 +36,7 @@ run-set, resume a run, clean up, and bridge one across sessions.
 
 ## list [all]
 Outline the **unfinished** runs only (no Gate-log verdict line; `Closed: no`). Glob `think-*.md` in the scratchpad; per un-closed run:
-- **id** (filename stem) · task (`# Execution Protocol:` line)
+- **id** (filename stem), task (`# Execution Protocol:` line)
 - **steps** — ticked / total from `## Steps`
 - **lineage** — its `Parent` chain
 - mark the **live leaf**.

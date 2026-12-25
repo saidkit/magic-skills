@@ -6,9 +6,9 @@ Divergence is **forced**, not hoped for. Generate **one idea per lens**, tag it 
 - **Cheapest / smallest** — the least-effort thing that could possibly work; strip to the minimum viable move.
 - **Most-ambitious** — ignore cost and risk; the 10× version with unlimited resources. Sets the ceiling.
 - **Contrarian / invert** — do the opposite of the obvious default; negate an assumption everyone shares.
-- **Adjacent-domain** — steal the pattern another field already solved this with (biology · games · logistics · finance).
-- **Constraint-removed** — delete the one constraint taken as fixed (no budget cap · no legacy · no deadline); what opens up?
-- **Constraint-added / forcing** — impose a hard limit (one week · one file · zero new deps); scarcity breeds a different shape.
+- **Adjacent-domain** — steal the pattern another field already solved this with (biology, games, logistics, finance).
+- **Constraint-removed** — delete the one constraint taken as fixed (no budget cap, no legacy, no deadline); what opens up?
+- **Constraint-added / forcing** — impose a hard limit (one week, one file, zero new deps); scarcity breeds a different shape.
 - **User-first** — start from the end-user's job-to-be-done, not the system; what would delight them regardless of build.
 - **Risk-first** — start from the biggest failure mode and design to neutralize it; the safe-by-construction option.
 - **First-principles** — rebuild from the ground truth of the problem, ignoring how it is done today.

@@ -1,7 +1,7 @@
 ---
 name: critic
 description: >
-  Authors a bounded acceptance contract for a quality target — subjective (blind-comparative against an exemplar) or objective (repair-loop to zero defects) — then gates it into review (default) · repair (`+fix`) · export (`as prompt`). Converts an open-ended "make it as good as X" into a terminating `Done-when` the acceptance loop converges on.
+  Authors a bounded acceptance contract for a quality target — subjective (blind-comparative against an exemplar) or objective (repair-loop to zero defects) — then gates it into review (default), repair (`+fix`), export (`as prompt`). Converts an open-ended "make it as good as X" into a terminating `Done-when` the acceptance loop converges on.
   Activates ONLY on a user's explicit `/magic:critic <target>` or `critic!! <target>` or `criticize!! <target>` invocation AND NOTHING ELSE.
 ---
 
@@ -11,7 +11,7 @@ Turn a fuzzy quality target ("as good as X", "world-class", "production-quality"
 
 ## Invocation & parameters
 
-`/magic:critic <target>` or `critic!! <target>` — `<target>` = a path · dir · session id · description. One optional trailing **mode** parameter (default = **review**):
+`/magic:critic <target>` or `critic!! <target>` — `<target>` = a path, dir, session id, description. One optional trailing **mode** parameter (default = **review**):
 
 | Parameter | Mode | Effect |
 |---|---|---|
@@ -23,13 +23,13 @@ Turn a fuzzy quality target ("as good as X", "world-class", "production-quality"
 ## Phase 0 — Classify the target
 
 From the interview, route to the bar shape (worked entries in `references/critic-library.md`):
-- **C — subjective / perceptual** (UI · copy · prose · logo · audio · video · deck): a **blind-comparative** bar against an external reference.
-- **T — objective / spec** (software feature · API · refactor · data result): a **repair-loop or executed** bar — adversarial review to zero defects, or runs-green. No external reference; the standard is the spec / tests / source-of-truth.
-- **C+T — composed** (dashboard · landing page · multi-step flow): the conjunction — author every sub-bar, stop only when all pass.
+- **C — subjective / perceptual** (UI, copy, prose, logo, audio, video, deck): a **blind-comparative** bar against an external reference.
+- **T — objective / spec** (software feature, API, refactor, data result): a **repair-loop or executed** bar — adversarial review to zero defects, or runs-green. No external reference; the standard is the spec / tests / source-of-truth.
+- **C+T — composed** (dashboard, landing page, multi-step flow): the conjunction — author every sub-bar, stop only when all pass.
 
 ## Phase 1 — Pin the standard (the one input autonomy cannot skip)
 
-- **C branch:** pin the **anchor** (named exemplar to match/beat) + **reference artifact** (image · brand kit · exemplar doc — capture its path/handle). No reference obtainable ⇒ **hard-block**: ask ONE focused question naming what is missing — never author a comparative gate without a reference, or the loop optimizes the wrong thing. Then **verify the anchor is the current/canonical revision and record the discriminator** — the phrase or fact distinguishing it from a stale sibling; a source not verified-current makes the bar **void** (a stale-source bar measures against the wrong truth — distinct from the no-reference hard-block).
+- **C branch:** pin the **anchor** (named exemplar to match/beat) + **reference artifact** (image, brand kit, exemplar doc — capture its path/handle). No reference obtainable ⇒ **hard-block**: ask ONE focused question naming what is missing — never author a comparative gate without a reference, or the loop optimizes the wrong thing. Then **verify the anchor is the current/canonical revision and record the discriminator** — the phrase or fact distinguishing it from a stale sibling; a source not verified-current makes the bar **void** (a stale-source bar measures against the wrong truth — distinct from the no-reference hard-block).
 - **T branch:** pin the **internal standard** — the spec, test suite, or source-of-truth the review holds it against — plus the **severity threshold** (P0/P1 vs P0–P2) and whether it touches money/data/security (→ attacker stance). A repair loop's reference is the code itself, so **no hard-block** — but confirm that internal standard is the **current source-of-truth** (HEAD, not a superseded draft), else the bar is void.
 
 Under `run!!`/`proceed!!` the *wait* relaxes, the *pin* does not — the standard (external anchor **or** internal spec/tests) is never droppable. Find the nearest library entry; adapt its standard from the interview.
@@ -41,7 +41,7 @@ Write terminating criteria — never a bare score (never converges), never a rew
 - **T:** "adversarial review until **0 open P0/P1 and nothing new** (attacker stance if it moves money/data/security), in at most 3 passes by one reviewer, then escalate; **halt at once when severity rises from one pass to the next**; + tests green, no regressions" — or the executed form ("contract tests green, every documented shape returned") for a pure spec target. The stop is *defects reach zero and a fresh pass finds nothing new*.
   - Brief **one reviewer to attack the contract, not the artifact** — *is the named source current? does the bar measure the right thing?* — distinct from the artifact-attacker stance above (which hunts the artifact for money/data/security defects).
   - On a rise, do not wait for `/magic:think-deep`'s two rounds: **re-examine the premise** (re-run the source-currency check), not another repair pass.
-- **Guardrails** (executable floor, from the library) — necessary-but-not-sufficient (tokens ∈ kit · tests green · budget · a11y).
+- **Guardrails** (executable floor, from the library) — necessary-but-not-sufficient (tokens ∈ kit, tests green, budget, a11y).
 
 Assemble the `Done-when`; Phase 3 renders and routes it.
 
@@ -59,4 +59,4 @@ Assemble the `Done-when`; Phase 3 renders and routes it.
 
 ## When NOT to use
 
-A target with **no meaningful standard** — nothing to compare against, no spec, no test, no defect class to close — there is no bar to author; say so. · A trivial one-shot with no acceptance risk — think-deep's plain `Done-when` suffices; critic is for targets where *"when is it done?"* is itself the hard question.
+A target with **no meaningful standard** — nothing to compare against, no spec, no test, no defect class to close — there is no bar to author; say so. A trivial one-shot with no acceptance risk — think-deep's plain `Done-when` suffices; critic is for targets where *"when is it done?"* is itself the hard question.

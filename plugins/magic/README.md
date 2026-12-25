@@ -12,8 +12,8 @@ Every skill below has its full instructions in `skills/<name>/SKILL.md`. This pa
 | **audit** | Full start-to-finish status audit (a table) | `audit!!` |
 | **explain** | Explains what's going on in plain English | `explain!!` |
 | **session** | Saves a handoff so a new chat picks up warm | `session!!` |
-| **think-deep** | Runs a multi-step job and verifies the result | `/magic:think-deep` · `think!!` · `run!!` |
-| **think** | Manages think-deep's run files — list, resume, clean up, move | `think!! list` · `/magic:think` |
+| **think-deep** | Runs a multi-step job and verifies the result | `/magic:think-deep`, `think!!`, `run!!` |
+| **think** | Manages think-deep's run files — list, resume, clean up, move | `think!! list`, `/magic:think` |
 | **critic** | Turns "make it good" into a finish line, then reviews | `critic!!` / `criticize!!` |
 | **prompt** | Writes a new prompt in your own voice from your saved prompt library | `prompt!!` |
 | **ruled** | Records your rulings in your own words, quotes looked up in the session transcript | `ruled!!` / `/magic:ruled` |
@@ -153,7 +153,7 @@ Pins a vague standard ("make it good", "as good as that page") into a concrete, 
   it was. The skill never runs the plan, never writes where the work stopped on its own, and never commits.
 
 ## How they fit together
-- **Lost the thread?** `refresh!!` (quick recap) · `audit!!` (full audit) · `explain!!` (plain-English explainer). All three report and stop.
+- **Lost the thread?** `refresh!!` (quick recap), `audit!!` (full audit), `explain!!` (plain-English explainer). All three report and stop.
 - **Stepping away?** `session!!` saves a handoff for a fresh chat.
 - **Real work to do?** `think-deep` (via `think!!` or `run!!`) plans, does, and **verifies** a multi-step job. `critic!!` pins a quality bar and reviews or fixes against it.
 

@@ -35,9 +35,9 @@ compose no other skill to run them.
 
 ## The seven slots
 
-`core` (the one sentence) · `claim` (the thesis/position) · `counter` (the counter-position + the expert's
-rebuttal) · `evidence` (a concrete case/scene with specifics) · `data` (numbers/sources) · `insight` (the
-non-obvious "thought X, found Y") · `so-what` (the actionable takeaway). **L2-required subset:** core + ≥1
+`core` (the one sentence), `claim` (the thesis/position), `counter` (the counter-position + the expert's
+rebuttal), `evidence` (a concrete case/scene with specifics), `data` (numbers/sources), `insight` (the
+non-obvious "thought X, found Y"), `so-what` (the actionable takeaway). **L2-required subset:** core + ≥1
 claim + ≥1 evidence + so-what. Everything else may stay unfilled — but only with an explicit flag in the output.
 
 ## Sufficiency — three levels, priority L3 > L1 > L2
@@ -45,7 +45,7 @@ claim + ≥1 evidence + so-what. Everything else may stay unfilled — but only 
 - **L3 — expert signals (highest).** "Enough"/"that's all" said of the interview, not of one question → wind down
   honestly to Phase 3. Short answers, repetition, "don't know" or a remark off the subject → ask in another way first;
   still dry → ask him whether to stop. The expert's signal outranks any counter.
-- **L1 — hard limits (mechanical).** Max ~15 questions total · max 3 clarifiers on one topic · max 2
+- **L1 — hard limits (mechanical).** Max ~15 questions total, max 3 clarifiers on one topic, max 2
   Phase-3→2 returns. Reaching a limit forces the move to Phase 3.
 - **L2 — minimum slots (lowest).** The L2-required subset filled + a core sentence the expert confirms.
   Sufficient to emit; unfilled optional slots are flagged, not chased.

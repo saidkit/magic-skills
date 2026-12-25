@@ -28,6 +28,9 @@ once, and stops there only when a question about the goal is open. The start lin
 written out, ready to paste; it adds no demand from the watch-outs. When the same message also asked for the run, neither the
 start line nor "nothing built" is printed.
 
+**Changed - separators:** the skill texts and this changelog use commas, slashes or hyphens where they had middle dots. No rule
+changes.
+
 ## 0.6.2 - 2026-11-05
 
 **Fixed - `advise` step 4 line rejoined.** A line break inside step 4 had split off "5." so it read as a second
@@ -51,7 +54,7 @@ record/console split, and a mechanical check that the record carries every field
 ## 0.5.2 — 2026-09-28
 
 **Changed — `advise!!` brief ends on its own.** The brief now re-prints the question as `### You Asked` immediately
-before `### Explained`, so the last two fields read "what you asked · the plain answer" without scrolling back to the
+before `### Explained`, so the last two fields read "what you asked / the plain answer" without scrolling back to the
 top. Nothing else is removed or reordered; the stop state is still the first field. Guard: a static check that the
 re-print sits right before `### Explained`.
 
@@ -121,7 +124,7 @@ compose-check rebased onto the new names.
 **Fix (`ideate`) — console-safe output format (backport of smart's 0.2.1 fix).** `ideate`'s Phase-2 output
 block used the same fixed-width aligned-column layout (`Problem:  …   Rubric:`) that deformed for `smart` —
 long real-world values broke on console word-wrap and couldn't be copied without reflow. Reshaped to
-**flush-left `###`-per-field markdown** (Problem · Rubric · Field · Top-N · Usage); exact template in
+**flush-left `###`-per-field markdown** (Problem, Rubric, Field, Top-N, Usage); exact template in
 `references/output-format.md`. Harness guard `S16` (no aligned columns) + `S15` extended to the reference.
 Both `think` skills now emit console-safe output.
 
@@ -155,13 +158,13 @@ The general (any-goal) front door — sibling to `critic` (the specialized quali
 front-end of the kit. For a problem it generates 5–15 genuinely diverse candidate ideas (each forced from
 a **distinct lens**), adversarially reviews them against a **pinned merit rubric** (composing the `magic`
 plugin's `critic` as the judge — never a bespoke inline scorer), and selects **comparatively**
-(refute-each-then-rank ≤8 ideas · pairwise tournament larger) to return the **top N** (default 3, `N=1` on
+(refute-each-then-rank ≤8 ideas, pairwise tournament larger) to return the **top N** (default 3, `N=1` on
 request) with the rationale each survived on + its main risk — then **STOPS**, feeding the winners to
 `think!` / `auror!` / `gauntlet!` / `smart!`.
 
 - The **mirror twin of `gauntlet`**: `ideate` diverges (many ideas → select the best against a rubric);
   `gauntlet` converges (one target → build it to a blind-vs-reference bar). Distinct on four axes:
-  ideas-not-builds · rubric-not-external-reference · diverge-not-converge · run-not-print.
+  ideas-not-builds, rubric-not-external-reference, diverge-not-converge, run-not-print.
 - **Depth-safe runner-feeder** — fans out at depth-0, STOPs at top-N; degrades to inline generation +
   judging when itself a subagent (never nest-spawns).
 - **Frontmatter-owned trigger** (`ideate!` / `/think:ideate`), explicit-only — no operator macro.
