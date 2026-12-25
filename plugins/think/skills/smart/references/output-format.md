@@ -9,6 +9,8 @@ Emit the sharpened goal as **flush-left markdown**. The reader copies it straigh
 
 ## Template — fill in and emit exactly this shape
 
+When the same message also ordered the run, end at Watch-outs: no Usage, no closing line.
+
 ### Goal (sharpened)
 <the goal's IFR — one line>
 
@@ -33,6 +35,6 @@ Convergent [✓]:
 - <Achievable / Relevant / feasibility flags, if any; for a quality target: pin the bar first with critic!!>
 
 ### Usage
-run!! <the goal with its signal and its stop, written out in full; nothing else on this line>
+run!! <the goal, its signal and its stop as the fields above have them, written out in full; no demand taken from Watch-outs, nothing else on this line>
 
-Then a one-line close, left out when the same message also asked for the run: `STOP — goal shaped (Measurable + Convergent); no Done-when authored, nothing built.` (standalone MAY offer to drive it with think!! on confirm).
+Then a one-line close: `STOP — goal shaped (Measurable + Convergent); no Done-when authored, nothing built.` (standalone MAY offer to drive it with think!! on confirm).
