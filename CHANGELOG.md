@@ -22,7 +22,8 @@ checks the files.
 
 **Fixed - `critic`:** a plain call shows the bar and goes on with the review instead of waiting for a go. A review gives its
 findings in the reply and leaves no review file unless you ask for one or a running process names the file. A review of
-work the same session made says that it is not independent. As a step of a larger plan it hands over the bar only.
+work the same session made says that it is not independent. The bar names every end of the review, also the halt when a
+pass finds worse faults than the one before. As a step of a larger plan it hands over the bar only.
 `as prompt` prints plain sentences, not a form with labels.
 
 **Changed - `ruled` records what you ask for, and only that.**

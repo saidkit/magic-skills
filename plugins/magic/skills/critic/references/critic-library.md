@@ -19,7 +19,7 @@ A lookup of hard-won bars. **Find the nearest target, adapt its standard from th
 - **C · Video / animation** — blind **watch** vs a reference clip, per-beat ≥4/5; judge timing/pacing, not just frames. Guardrail: duration, resolution, no dropped frames.
 - **C · Slide deck / pitch** — each slide blind vs an exemplar deck ≥4/5 **+** the narrative arc survives an editor's review. Guardrail: on-brand, one idea per slide.
 - **C · A skill / prompt / tool** — beat-baseline: run **with vs without** on realistic tasks, blind-judged on a pinned criterion ≥K/N; the baseline is already competent → raise N and add an **executable floor** (output passes the convention's linter). Plus an adversarial review of the text.
-- **T · Software feature** — adversarial review until **0 open P0/P1 and nothing new**; security/money/data → reviewer takes an **attacker stance**; + tests green, no regressions. (Survives review + tests, not a blind A/B.)
+- **T · Software feature** — adversarial review until **0 open P0/P1 and nothing new**, with the whole stop of `SKILL.md` Phase 2 (3 passes, halt on a rise in severity); security/money/data → reviewer takes an **attacker stance**; + tests green, no regressions. (Survives review + tests, not a blind A/B.)
 - **T · API / endpoint to a spec** — execution: contract tests · typecheck · every documented status/shape returned; pass/fail. Adversarial surface → add the software-feature review on top.
 - **T · Data / model result** — recompute + spot-check vs a source of truth; **0 discrepancies**; reproducible; figures reconcile to source.
 - **T · Refactor / cleanup** — no behavior change: full suite green, no regressions, review finds no new smell, diff stays in scope.
