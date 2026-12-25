@@ -112,7 +112,9 @@ case gets one:
 6. The operator has the ruling itself edited (`edit <id>`).
 
 With a document, the line is `- <id> - <who>, <status>: <title> [<document path>, <evidence>]`: `<title>` is the
-ruling in one sentence of at most 50 characters, from the operator's words where they fit. A document is written first, then the line that links it.
+ruling in one sentence of at most 50 characters, from the operator's words where they fit. For a restatement the line
+holds the restated sentence itself, at most 100 characters, the same as the document's one point; only the document's
+heading is cut to 50. A document is written first, then the line that links it.
 
 ### The document
 

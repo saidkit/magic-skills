@@ -23,6 +23,8 @@
   marks it as another's. Another skill's command and a quote with no words of yours are still refused. Ids already written
   keep their message.
 - **Not verified:** when the lookup does not find your words, the ruling is written and its quote marked as not verified.
+  Its document names the searched session as the one that lacks the words, not as their source.
+- **Restated:** the line of a ruling restated on your request holds the whole sentence, not a title cut to 50 characters.
 - **Documents:** the question quoted is the one you answered, not a status note; a proposal over 500 characters becomes
   points; every refusal names the next step.
 - **Added:** `edit <id>` (changes a ruling in place, dated, with the message that ordered it), `sort`, `convert`, `print`,

@@ -468,6 +468,12 @@ def is_path_token(tok):
     return bool(tok) and not any(c.isspace() for c in tok)
 
 
+def restated(text, path):
+    """The line holds the one point of its ruling document: a restatement, written to be read alone."""
+    points = [ln.partition(". ")[2].strip() for ln in sections(read_lines(path) or []).get("The ruling", []) if ln.strip()]
+    return len(points) == 1 and points[0].rstrip(".") == text.strip().rstrip(".")
+
+
 def terse_warnings(path):
     """Warnings for the parts of a ruling document the assistant writes: title, points, Evidence, the last two parts."""
     lines = read_lines(path) or []
@@ -1667,7 +1673,7 @@ def cmd_unverified(root, args):
             seconds, taken_ids(root, args.document) | {c["id"] for c in found if c["seconds"] == seconds and "id" in c})
         stem = session_stem(args.session)
         c = {"id": rid, "seconds": seconds, "time": iso_of(seconds), "message": words,
-             "session": stem if stem and found else "not recorded",
+             "session": "not recorded" if not (stem and found) else stem if his else "not recorded, not found in %s" % stem,
              "provenance": args.provenance or ("typed" if found else "stated-outside"),
              "question": without_paste_tags(question) if question else "\n\n".join(quotes)}
         c["long"] = bool(question) and args.provenance != "dialog" and len(c["question"]) > PROPOSAL_LIMIT
@@ -2145,8 +2151,9 @@ def cmd_check(root, target, at=None):
                 left = unfilled(full)
                 if left:
                     errors.append("%s: %s still holds %s (a document that was never filled)" % (where, link, left))
-        has_doc = any(DOC_TAG in os.path.basename(x) and in_folder(root, p, x) for x in m["links"])
-        if has_doc and len(m["text"]) > TITLE_LIMIT:
+        docs = [x for x in m["links"] if DOC_TAG in os.path.basename(x) and in_folder(root, p, x)]
+        has_doc = bool(docs)
+        if has_doc and len(m["text"]) > TITLE_LIMIT and not any(restated(m["text"], resolve(root, p, x)) for x in docs):
             warns.append("%s: the line title is %d characters, over %d" % (where, len(m["text"]), TITLE_LIMIT))
         if len(m["text"]) > TEXT_LIMIT and not has_doc:
             warns.append("%s: ruling text is %d characters and links no document" % (where, len(m["text"])))
