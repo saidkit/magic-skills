@@ -9,24 +9,24 @@ out the standard for a zero-context reader.
 ## Terse (default) — the floor pointer + the bar + the stop
 
 Keep three beats: **what**, the **sharp standard** (name the file, trust the reader to open it),
-the **stop**. Drop the enumeration — a human infers it.
+the **stop**. Drop the enumeration — a human infers it. Write plain sentences, as one person asks
+another, at most 100 words: no labels, no header line. A review asks
+for findings, not repairs, unless the operator wants repairs.
 
 **T target (objective / conformance) — e.g. a generated spec corpus:**
 ```
-critic · <target> → T (spec-conformance)
-floor: <cheap deterministic checks — counts · ids resolve · collisions clean>
-bar:   each unit obeys <STANDARD-FILE> (<the 3–4 load-bearing rules>); <cross-ref
-       resolution>; adversarial per unit, hardest on <the money/data paths>; dead
-       forms (<forbidden strings>) never asserted as current — read, don't grep.
-stop:  two passes turn up nothing new.
+Review <target> against <STANDARD-FILE>, the current version (<how that is known>). Go rule by
+rule, try to break it, and look hardest at <the money/data paths>. <Cheap check> has to pass too,
+but passing it proves nothing by itself. Tell me what is wrong, worst first, with the line, and
+change nothing. Stop when no serious fault is open and a fresh pass finds nothing new; after three
+passes stop anyway and give me what is left.
 ```
 
-**C target (subjective / perceptual) — the classic three-slot (Task · Build · Bar):**
+**C target (subjective / perceptual) — task, build, bar:**
 ```
-Make <deliverable> as good as <anchor>.
-Build: <how — fan out, each paired with a harsh critic, one item at a time>.
-Bar:   judge it BLIND against <reference>, whole artifact — pass at ≥K/N looks.
-       Stop there; don't gild.
+Make <deliverable> as good as <anchor>. Build it <how, one item at a time, each with a harsh
+critic>. Then have it judged blind against <reference>, each as a whole. Stop when ours holds up in
+K of N looks, and do not polish past that; after three rounds stop anyway and give me what is left.
 ```
 
 ## Full (`as full prompt`) — enumerated, for a zero-context reader
