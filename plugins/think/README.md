@@ -10,7 +10,7 @@ Front-door skills that run *before* you commit to how you'll build. Where the `m
 | `/think:reflect` | Distill a working method from a dialogue into an atomic playbook; opt-in knowledge-base menu | Emits the playbook, STOPS |
 | `/think:advise` | Turn ONE owed decision into a recommendation grounded in a real **experiment**, then brief the owner | Emits the brief in one stop state, STOPS |
 
-These are **feeders** — they shape the work (or, for `advise`, ground a decision) and STOP. `smart` points a sharpened goal at `think!!` / `run!!` (or `critic!!` for a quality bar); `ideate` **composes** `critic` as its judge and hands its winners to `smart!!` / `think!!` / `run!!` / `gauntlet!!`. Neither touches an engine — each emits plain text. `smart` pins a goal's **Ideal Final Result** before the loop runs; `ideate` explores the option space (the divergent mirror of `gauntlet`).
+These are **feeders** — they shape the work (or, for `advise`, ground a decision) and STOP. `smart` points a sharpened goal at `think!!` / `run!!` (or `critic!!` for a quality bar); `ideate` **composes** `critic` as its judge and hands its winners to `smart!!` / `think!!` / `run!!`. Neither touches an engine — each emits plain text. `smart` pins a goal's **Ideal Final Result** before the loop runs; `ideate` explores the option space.
 
 ## Install
 

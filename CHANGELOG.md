@@ -12,6 +12,10 @@
 
 ## Unreleased
 
+**Removed - `gauntlet` (breaking):** the skill is gone, and `gauntlet!!` and `/magic:gauntlet` no longer do anything. For a
+prompt that builds to a named example, use `critic!! <target> as prompt`; to have it built and reviewed against the
+example, use the `drive!!` macro. The `prompt` skill no longer names it.
+
 **Fixed - `think`:** `continue` with no path names the unfinished runs it finds, exported ones too, and asks which.
 `status` checks the files for what is really left when you ask that; otherwise it reports the ticks.
 

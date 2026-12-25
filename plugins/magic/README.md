@@ -1,6 +1,6 @@
 # `magic` — plain-language guide to the operator skills
 
-Twelve small, stack-agnostic skills for staying on top of a long working session: refresh your context, audit your progress, explain things simply, hand off cleanly, run a multi-step job carefully, manage its run files, hold work to a quality bar, generate a build prompt, record your rulings, keep a work log in a note, and keep a roadmap file valid. You invoke each by typing a short word - no setup, no config. Part of [MagicKit](https://github.com/saidkit/magic-skills).
+Eleven small, stack-agnostic skills for staying on top of a long working session: refresh your context, audit your progress, explain things simply, hand off cleanly, run a multi-step job carefully, manage its run files, hold work to a quality bar, write a prompt in your own voice, record your rulings, keep a work log in a note, and keep a roadmap file valid. You invoke each by typing a short word - no setup, no config. Part of [MagicKit](https://github.com/saidkit/magic-skills).
 
 Every skill below has its full instructions in `skills/<name>/SKILL.md`. This page is the tour, with a couple of real "you type -> you get" samples each.
 
@@ -15,7 +15,6 @@ Every skill below has its full instructions in `skills/<name>/SKILL.md`. This pa
 | **think-deep** | Runs a multi-step job and verifies the result | `/magic:think-deep` · `think!!` · `run!!` |
 | **think** | Manages think-deep's run files — list, resume, clean up, move | `think!! list` · `/magic:think` |
 | **critic** | Turns "make it good" into a finish line, then reviews | `critic!!` / `criticize!!` |
-| **gauntlet** | Prints a ready-to-paste "build-to-a-bar" prompt | `gauntlet!!` |
 | **prompt** | Writes a new prompt in your own voice from your saved prompt library | `prompt!!` |
 | **ruled** | Records your rulings in your own words, quotes looked up in the session transcript | `ruled!!` / `/magic:ruled` |
 | **worklog** | Keeps a work log in a note: one step per request, your request quoted with a short result | `/magic:worklog on <note>` |
@@ -86,15 +85,6 @@ Pins a vague standard ("make it good", "as good as that page") into a concrete, 
 - **You type:** `critic!! get the checkout flow to production quality +fix` → a done-when of "zero serious issues and tests green," then the fixes applied until it clears the bar. *(Default is review, which never edits; add `+fix` only when you want changes.)*
 
 *Full guide: `skills/critic/README.md`*
-
-## gauntlet — a ready-to-paste build prompt
-Writes (does **not** run) a strong copy-paste prompt that tells an AI to split the work into parts, put a builder and a harsh critic on each, and loop until every part matches or beats an example you name — judged blind.
-
-- **You type:** `gauntlet!! a landing page as polished as ref/hero.png`
-  **You get:** a copy-paste prompt that splits the page into parts (hero, pricing, footer…), loops each against `ref/hero.png`, and won't stop until each wins a blind side-by-side. You paste it and run it wherever you like.
-- **You type:** `gauntlet!! a polished dashboard` *(no reference)* → it pauses and asks what to compare against, rather than inventing a bar.
-
-*Full guide: `skills/gauntlet/README.md`*
 
 ---
 
@@ -177,7 +167,7 @@ Writes (does **not** run) a strong copy-paste prompt that tells an AI to split t
 ## How they fit together
 - **Lost the thread?** `refresh!!` (quick recap) · `audit!!` (full audit) · `explain!!` (plain-English explainer). All three report and stop.
 - **Stepping away?** `session!!` saves a handoff for a fresh chat.
-- **Real work to do?** `think-deep` (via `think!!` or `run!!`) plans, does, and **verifies** a multi-step job. `critic!!` pins a quality bar and reviews or fixes against it. `gauntlet!!` hands you a build-to-a-bar prompt to run elsewhere.
+- **Real work to do?** `think-deep` (via `think!!` or `run!!`) plans, does, and **verifies** a multi-step job. `critic!!` pins a quality bar and reviews or fixes against it.
 
 ## Good to know
 - **The diagnostics stop by contract.** `refresh!!` / `audit!!` / `explain!!` report and hand the decision back to you. To refresh *and then* keep going, use the `resume!!` macro (see [operator-macros.md](../../guides/operator-macros.md)).

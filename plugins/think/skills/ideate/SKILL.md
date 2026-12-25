@@ -1,7 +1,7 @@
 ---
 name: ideate
 description: >
-  Divergent front-end for a problem/question: generate 5–15 genuinely diverse candidate ideas (each from a distinct lens), adversarially review them against a pinned merit rubric (composing `critic`), and return the top N (default 3, `N=1` on request) with the rationale each survived on + its main risk — then STOP, feeding the winners to think!! / run!! / gauntlet!! / smart!!. Diverge → judge → select; it explores options, it never builds them.
+  Divergent front-end for a problem/question: generate 5–15 genuinely diverse candidate ideas (each from a distinct lens), adversarially review them against a pinned merit rubric (composing `critic`), and return the top N (default 3, `N=1` on request) with the rationale each survived on + its main risk — then STOP, feeding the winners to think!! / run!! / smart!!. Diverge → judge → select; it explores options, it never builds them.
   Activates ONLY on an explicit `/think:ideate <problem>` or `ideate!! <problem>` invocation AND NOTHING ELSE.
 ---
 
@@ -36,8 +36,8 @@ Generate one idea per lens/angle to the target count — a multi-modal sweep. At
 
 **Emit as flush-left markdown** — one `###` heading per field (Problem · Rubric · Field · Top N · Usage), each value on its own line(s), the lens-tagged Field as flush-left `-` bullets, the Top-N as a flush-left numbered list (`1. <idea> — survives: … · risk: …`). **Never** align columns, pad, or right-float — fixed-width layout deforms on console word-wrap and won't copy without reflow. Exact shape: `references/output-format.md`.
 
-## Boundary — vs `gauntlet` (the mirror twin)
-Distinct on four axes: **ideas** not builds · **rubric** not external-reference · **diverge** not converge · **run** not print. `ideate` explores options (the front); `gauntlet` builds the chosen one to a blind-comparative bar (the back). No blind-vs-exemplar judging here — there is no exemplar; the rubric is the anchor.
+## Boundary
+**Ideas** not builds, **rubric** not external-reference, **diverge** not converge. `ideate` explores options; it does not build the chosen one. No blind-vs-exemplar judging here — there is no exemplar; the rubric is the anchor.
 
 ## When NOT to use
-Target already chosen → `think!!` / `run!!` (build it) · `gauntlet!!` (build to a bar) · `smart!!` (sharpen it). · A single-answer question with no solution space to explore. · Judging that needs an external-reference blind A/B → that is `gauntlet!!`, not this.
+Target already chosen → `think!!` / `run!!` (build it) or `smart!!` (sharpen it). A single-answer question with no solution space to explore. Judging that needs an external-reference blind A/B → that is `critic!!`, not this.
