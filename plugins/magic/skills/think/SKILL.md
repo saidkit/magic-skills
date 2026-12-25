@@ -4,7 +4,7 @@ description: >
   Run-manager for magic:think-deep — observe, resume, clean up, and move the run-scoped
   think-<id>.md protocol files think-deep writes to the session scratchpad. The manager to
   think-deep's executor. Verbs: list, status, clear, resume, export, continue.
-  Activates ONLY on "/magic:think <verb>" or "think!! <verb>" where <verb> ∈ list|status|clear|resume|export|continue is the operative token — alone, or with a lone operand (all, an id, a path) — AND NOTHING ELSE. NOT for task execution: a verb followed by a free-form task phrase (e.g. "think!! clear up the spec") runs magic:think-deep.
+  Activates ONLY on "/magic:think <verb>" or "think!! <verb>" where <verb> ∈ list|status|clear|resume|export|continue is the operative token — alone, or with a lone operand (all, an id, a path; with `/magic:think status` also the question what is really left) — AND NOTHING ELSE. NOT for task execution: a verb followed by a free-form task phrase (e.g. "think!! clear up the spec") runs magic:think-deep.
 ---
 
 # Think — magic:think-deep run manager
@@ -20,7 +20,7 @@ run-set, resume a run, clean up, and bridge one across sessions.
 - **Read-mostly.** `list`/`status` never mutate; `clear` (delete), `export` (copy), `continue`
   (re-enter external) are the only writers.
 - **Manager-only.** Never execute a think task. A verb routes here only as the **operative token** (bare, or
-  + a lone `all`/id/path); a verb followed by a task phrase (`clear up the spec`) is the executor's.
+  + a lone `all`/id/path, or `/magic:think status` + the question what is really left); a verb followed by a task phrase (`clear up the spec`) is the executor's.
 - **Scratchpad-scoped.** `list`/`status`/`clear`/`resume` operate on the current session scratchpad only;
   durable dirs are touched only by `export`/`continue`.
 - **Run id.** A run is named by its **id** — the `think-<id>.md` stem, carried as the `[think] <id>` marker.
