@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.7.0 - 2026-12-26
+
 **Changed - `ideate` no longer names `gauntlet`,** a skill the `magic` plugin has removed. Its closing line offers `think!!`,
 `run!!` and `smart!!`; a blind comparison with a named example is sent to `critic!!`.
 
@@ -13,13 +15,13 @@ a list of questions, it works the first, names the others as not worked, and sto
 
 **Fixed - `ideate`:** one of the winners is recommended, with the reason. When the call does not say which problem is meant,
 it asks and stops. Of ideas that solve the problem equally well the smaller ranks higher, and the answer says why a smaller
-one lost. The output has no middle dots, and `critic` is asked for a review of the ideas against the
-rubric, as a step of the run.
+one lost. The output has no middle dots, and `critic` is asked for a review of the ideas against the rubric, as a step of the
+run; flaws it leaves open go into the selection and do not end the run.
 
-**Fixed - `interview`:** one short answer or a remark off the subject no longer ends the interview; the expert is asked in
-another way, and then whether to stop. The takeaway is the expert's or the slot stays unfilled. `show state` shows what is
-covered, what is missing and the next question, without the interviewer's own notes. The document has no middle dots. The
-part that set the skill apart from its neighbours is gone.
+**Fixed - `interview`:** short answers, repetition, a "don't know" or a remark off the subject no longer end the interview; the
+expert is asked in another way, and then whether to stop. The takeaway is the expert's or the slot stays unfilled. `show state`
+shows what is covered, what is missing and the next question, without the interviewer's own notes. The document has no middle
+dots. The part that set the skill apart from its neighbours is gone.
 
 **Fixed - `reflect`:** a correction that may hold once or always becomes a standing rule with its value, and the doubt is
 marked. The skill says "extract" where it said "distil", also in the heading of its answer. Text and template agree.
@@ -31,6 +33,8 @@ start line nor "nothing built" is printed. The description and the README say so
 
 **Changed - separators:** the skill texts and this changelog use commas, slashes or hyphens where they had middle dots. No rule
 changes.
+
+**Changed - older entries of this changelog:** an internal task id and a path in a private repo are gone; every fact is kept.
 
 ## 0.6.2 - 2026-11-05
 
