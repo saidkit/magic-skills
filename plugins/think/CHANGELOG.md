@@ -13,7 +13,8 @@ a list of questions, it works the first, names the others as not worked, and sto
 
 **Fixed - `ideate`:** one of the winners is recommended, with the reason. When the call does not say which problem is meant,
 it asks and stops. Of ideas that solve the problem equally well the smaller ranks higher, and the answer says why a smaller
-one lost. The output has no middle dots, and `critic` is asked for its attack on the ideas only.
+one lost. The output has no middle dots, and `critic` is asked for a review of the ideas against the
+rubric, as a step of the run.
 
 **Fixed - `interview`:** one short answer or a remark off the subject no longer ends the interview; the expert is asked in
 another way, and then whether to stop. The takeaway is the expert's or the slot stays unfilled. `show state` shows what is
