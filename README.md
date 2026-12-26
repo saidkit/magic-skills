@@ -1,6 +1,6 @@
 # MagicKit — operator macros for Claude Code
 
-Four small skills that keep a long Claude Code session honest about **what it knows**, **what it already decided**, and **what it still owes you**. Stack-agnostic, no project files, no configuration. Home: **https://saidkit.dev**
+Ten small skills in the `magic` plugin that keep a long Claude Code session honest about **what it knows**, **what it already decided**, and **what it still owes you**. Stack-agnostic, no project files, no configuration. The four you will use first are in the table below. Home: **https://saidkit.dev**
 
 Long sessions rot in predictable ways: constraints from turn 12 stop being applied by turn 60, the model proposes a default the project already rejected in an ADR, and the plan drifts from what was actually agreed. These skills are the interrupts for that.
 
@@ -56,7 +56,7 @@ magic-skills/                            (marketplace-of-one)
 ├── .claude-plugin/marketplace.json      marketplace: magickit
 ├── plugins/magic/                       the plugin
 │   ├── .claude-plugin/plugin.json
-│   ├── skills/                          refresh, audit, session, think-deep
+│   ├── skills/                          refresh, audit, session, think-deep and six more
 │   └── README.md
 ├── guides/
 │   ├── CLAUDE.md                        the paste-in macro block
@@ -67,7 +67,7 @@ magic-skills/                            (marketplace-of-one)
 
 ## Related
 
-[**SAID**](https://github.com/saidkit/said-skills) — the Scope → Act → Inspect → Debrief feature workflow. MagicKit is independent of it, but `session` was built against SAID's artifact layout (`docs/working/<feature>/`, ADRs, task logs) and is sharper on a SAID project. (Precedent/decision-record search now ships in SAID as `said:retrieval`.)
+[**SAID**](https://github.com/saidkit/said-skills) — the Scope → Act → Inspect → Debrief feature workflow. MagicKit is independent of it, but `session` was built against SAID's artifact layout (`docs/working/<feature>/`, ADRs, task logs) and is sharper on a SAID project. (Precedent/decision-record search now ships in SAID as `said:precedent`.)
 
 ## Contributing
 
