@@ -12,6 +12,8 @@
 
 ## Unreleased
 
+## 0.17.0 - 2026-12-26
+
 **Removed - `gauntlet` (breaking):** the skill is gone, and `gauntlet!!` and `/magic:gauntlet` no longer do anything. For a
 prompt that builds to a named example, use `critic!! <target> as prompt`; to have it built and reviewed against the
 example, use the `drive!!` macro.
@@ -64,6 +66,8 @@ no middle dot; `Parent:` and `Closed:` stand on two lines in a new run file.
 
 **Changed - separators:** the skill texts, the READMEs, the macro guide and this changelog use commas, slashes or hyphens where
 they had middle dots. No rule changes.
+
+**Fixed - README:** the links to per-skill guides that do not exist are gone, and the path of the `ruled` script is right.
 
 ## 0.16.0 - 2026-12-17
 
