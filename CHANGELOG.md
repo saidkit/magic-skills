@@ -68,6 +68,7 @@ no middle dot; `Parent:` and `Closed:` stand on two lines in a new run file.
 they had middle dots. No rule changes.
 
 **Fixed - README:** the links to per-skill guides that do not exist are gone, and the path of the `ruled` script is right.
+The root README counts ten skills in the `magic` plugin, not four, and names the search skill of SAID as `said:precedent`.
 
 ## 0.16.0 - 2026-12-17
 
