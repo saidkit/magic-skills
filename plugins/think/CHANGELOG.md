@@ -11,6 +11,9 @@ hand, what form it takes, what to avoid, by when".
 **Changed - `ideate` and `advise` no longer name `smart`.** The closing line of `ideate` offers `think!!` and `run!!`.
 The README and the plugin descriptions follow; the keywords `goal-shaping` and `ifr` are gone.
 
+**Removed - the section "When NOT to use" of `ideate`:** the skill starts only when it is called by name, so it no longer argues
+with the call. It still builds nothing.
+
 ## 0.7.0 - 2026-12-26
 
 **Changed - `ideate` no longer names `gauntlet`,** a skill the `magic` plugin has removed. Its closing line offers `think!!`,
