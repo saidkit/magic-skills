@@ -32,7 +32,7 @@
     {
       "name": "think",
       "source": "./plugins/think",
-      "version": "0.7.0",
+      "version": "0.8.0",
       "description": "Front-door thinking skills: ideate (generate diverse ideas, adversarially select the best) and reflect (extract the working method from the current dialogue into a reusable instruction; propose reconciling it with the project KB). Compose magic's critic; feed think!! / run!!.",
       "author": {
         "name": "Viktor Shpak",

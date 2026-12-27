@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.8.0 - 2026-12-27
+
 **Removed - `smart` (breaking):** the skill is gone, and `smart!!` and `/think:smart` no longer do anything. Ask in plain words
 instead: "before you start, ask me the questions that would change the result most: who uses it and how, what material is at
 hand, what form it takes, what to avoid, by when".
