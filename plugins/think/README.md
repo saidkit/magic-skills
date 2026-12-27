@@ -1,6 +1,6 @@
 # Think — front-door thinking skills for Claude Code
 
-Front-door skills that run *before* you commit to how you'll build. Where the `magic` plugin keeps a long session honest about what it knows and already decided, `think` helps you **get the target right in the first place** — generate and select among real options, draw out what an expert knows, or ground a decision.
+Front-door skills that run *before* you commit to how you'll build. Where the `magic` plugin keeps a long session honest about what it knows and already decided, `think` helps you **get the target right in the first place** — generate and select among real options.
 
 | Skill            | Does                                                                                          | Then |
 | ---------------- | --------------------------------------------------------------------------------------------- | ---- |

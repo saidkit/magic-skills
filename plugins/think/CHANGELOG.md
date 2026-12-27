@@ -7,6 +7,7 @@ instead: "before you start, ask me the questions that would change the result mo
 hand, what form it takes, what to avoid, by when".
 
 **Changed - `ideate` and `advise` no longer name `smart`.** The closing line of `ideate` offers `think!!` and `run!!`.
+The README and the plugin descriptions follow; the keywords `goal-shaping` and `ifr` are gone.
 
 ## 0.7.0 - 2026-12-26
 
