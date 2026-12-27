@@ -1,16 +1,6 @@
 ---
 name: advise
-description: >
-  Grounded-decision front door: turn ONE owed decision you cannot answer — "I have no idea", "I don't know the
-  consequences", or a bare lean about to be recorded ("I'll just go with X, moving on") — into a recommendation
-  grounded in a real EXPERIMENT, then brief the owner and STOP. It states the task and measurable success criteria,
-  ideates different solutions, builds and runs them against the REAL engine, weighs drawbacks and consequences, only
-  then chooses, verifies its conclusions, and hands the owner the call.
-  Activates ONLY on an explicit `/think:advise <question>` or `advise!! <question>` invocation AND NOTHING ELSE —
-  NOT `ideate` (diverges options, no decision owed), NOT `critic` (authors a quality
-  bar), NOT a walk of many questions (one call per question). It grounds and recommends ONE
-  decision, then STOPS: it never implements the decision and never settles a load-bearing or reserved choice for
-  the owner.
+description: The magic:advise skill. Use on advise!!.
 ---
 
 # Advise — run the experiment, then brief the owner
@@ -32,7 +22,7 @@ If it only rules one candidate out — without confirming the survivor clears th
 - **Real engine only** — the project's actual code or artifact, never a toy reimplementation or a typed-in result.
 - **Read-only.** You may ADD an evidence record (under the feature's working directory, or beside the code where there is none); change no existing file; never commit.
 - **The owner decides** anything load-bearing or reserved (an open question or conflict, a manual acceptance) — you recommend, attended or autonomous. Only a reversible detail may be settled and reported.
-- **Compose.** Where a dedicated skill for a step is installed (a decision-record search, `ideate`, `critic`), use it; otherwise do the step inline and say so.
+- **Compose.** Where a dedicated skill for a step is installed (a decision-record search, `critic`), use it; otherwise do the step inline and say so.
 - **One decision, then STOP** — never implement it, never walk on to the next question. Called with a list: work the first, name the others as not worked, one call each, and stop.
 
 ## The brief — the last thing you print

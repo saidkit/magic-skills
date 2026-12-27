@@ -4,7 +4,7 @@ The `magic` plugin ships nine skills. The **macro block that drives them** — t
 
 A Claude Code plugin cannot add text to your `CLAUDE.md`, and the macros are the orchestration layer: they define the autonomy verbs (`proceed!!`, `resume!!`, `run!!`) that the skills refer to when they say "do not continue unless paired with `resume!!`".
 
-Without the block the skills still work — you invoke them as `/magic:refresh`, `/magic:session`, `/magic:think-deep`, `/magic:critic`, `/magic:ruled`, `/magic:worklog`. With it, they work the way they were designed to.
+Without the block the skills still work — you invoke them as `/magic:refresh`, `/magic:session`, `/magic:think-deep`, `/magic:critic`, `/magic:ruled`, `/magic:advise`. With it, they work the way they were designed to.
 
 ## Install
 

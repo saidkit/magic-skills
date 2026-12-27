@@ -1,16 +1,6 @@
 ---
 name: ruled
-description: >
-  Records a ruling when the operator asks for it: the operator's decision about how the work or its specs should be,
-  one line in the work's rulings.md, with a ruling document that quotes the question (or the operator's ask) and the
-  operator's message word for word, looked up in the session transcript by a bundled script. Forms: record, +doc,
-  doc <id>, edit <id>, sweep, sort, convert, print, list, pending, check, mark, tidy <id>.
-  Activates ONLY on "/magic:ruled" or "ruled!!" (with or without a form after it), or on the operator's explicit
-  request in plain words to record a ruling ("record this as my ruling") or to work on recorded ones ("rulings are
-  landed"), or on a pick whose question said it would be recorded, AND NOTHING ELSE.
-  NOT for: a decision or a preference stated without such a request (act on it and say nothing about recording);
-  an assistant's own proposal or default; a message from another session or agent; writing another tool's own records;
-  a project's decision log or ADRs.
+description: Records the operator's ruling, a decision about how the work or its specs should be, in the work's rulings.md, in the operator's own words. Use ONLY when the operator asks for a record, by "ruled!!" or "/magic:ruled" with or without a form, by a request in plain words to record a ruling ("record this as my ruling") or to work on recorded ones ("rulings are landed"), or by a pick whose question said it would be recorded.
 ---
 
 # ruled - record the operator's rulings

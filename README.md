@@ -17,7 +17,6 @@ Long sessions rot in predictable ways: constraints from turn 12 stop being appli
 ```bash
 claude plugin marketplace add saidkit/magic-skills
 claude plugin install magic@magickit
-claude plugin install think@magickit
 ```
 
 Or in an active session: `/plugin marketplace add saidkit/magic-skills` → `/plugin install magic@magickit` → `/reload-plugins`.
@@ -72,7 +71,6 @@ Validate before opening a PR:
 ```bash
 claude plugin validate .
 claude plugin validate --strict ./plugins/magic
-claude plugin validate --strict ./plugins/think
 ```
 
 ## License

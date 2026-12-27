@@ -1,6 +1,6 @@
 # `magic` — plain-language guide to the operator skills
 
-Nine small, stack-agnostic skills for staying on top of a long working session: refresh your context, explain things simply, hand off cleanly, run a multi-step job carefully, manage its run files, hold work to a quality bar, record your rulings, keep a work log in a note, and keep a roadmap file valid. You invoke each by typing a short word - no setup, no config. Part of [MagicKit](https://github.com/saidkit/magic-skills).
+Nine small, stack-agnostic skills for staying on top of a long working session: refresh your context, explain things simply, hand off cleanly, run a multi-step job carefully, manage its run files, hold work to a quality bar, record your rulings, test a decision before you make it, and keep a roadmap file valid. You invoke each by typing a short word - no setup, no config. Part of [MagicKit](https://github.com/saidkit/magic-skills).
 
 Every skill below has its full instructions in `skills/<name>/SKILL.md`. This page is the tour, with a couple of real "you type -> you get" samples each.
 
@@ -15,7 +15,7 @@ Every skill below has its full instructions in `skills/<name>/SKILL.md`. This pa
 | **think** | Manages think-deep's run files — list, resume, clean up, move | `think!! list`, `/magic:think` |
 | **critic** | Turns "make it good" into a finish line, then reviews | `critic!!` / `criticize!!` |
 | **ruled** | Records your rulings in your own words, quotes looked up in the session transcript | `ruled!!` / `/magic:ruled` |
-| **worklog** | Keeps a work log in a note: one step per request, your request quoted with a short result | `/magic:worklog on <note>` |
+| **advise** | Grounds one decision you owe in a real experiment, then briefs you | `advise!!` / `/magic:advise` |
 | **roadmap** | Reads and changes a roadmap file in the todo-md format; the ids, authors and boxes are written for you | `/magic:roadmap` or plain words |
 
 The first two **just report and stop** — they show you where things stand and hand the decision back. The rest **do work.**
@@ -98,29 +98,14 @@ Pins a vague standard ("make it good", "as good as that page") into a concrete, 
   A question-dialog answer is taken as the operator's pick; a host program or hook that answers the dialog itself
   would be read the same way.
 
-## worklog - a work log kept in a note
+## advise - run the experiment before you decide
 
-- **You type:** `/magic:worklog on notes/task-log.md` -> the log is on for this session, kept in that note.
-- From then on, every turn that acted on a request of yours ends with a new step in the note, written by the
-  assistant after its reply: a `# Step N` heading, your request quoted as you typed it (a block you pasted is quoted
-  one level deeper), and under it the result itself: a reply of up to 10 lines word for word, a longer one cut down
-  in its own words (what changed, the numbers, what was checked, what was not) with its sections, tables and lists
-  kept. A short message of yours such as "no" or "thanks" gets no step; its quote opens the next step.
-- The step goes before the note's closing section that lists data files, or at the end when the note has none. Your
-  own sections and the existing steps are left as they are; the note is re-read before every write.
-- After writing a step the assistant ends the turn with one line, `worklog: step N`; nothing else about the log is said
-  in chat. When the note cannot be written, the line reads `worklog: not written - <why>` instead. The line is
-  there because the terminal's host asks for visible text when a turn ends on a file edit; it also shows you that
-  the log is working. A turn that writes no step has no such line.
-- What you do see: your terminal prints every file edit as a block with its diff, and the edit of the note is one.
-  The skill cannot hide it; it comes after the reply, above the closing line.
-- **You type:** `/magic:worklog status` -> on or off, and the note. `/magic:worklog off` -> the log is off.
-- The assistant's first edit of the note asks for permission once; answering "always allow" covers the session. The
-  skill grants itself nothing.
-- **What it rests on.** The skill is an instruction and nothing else: it runs no script and keeps no file of its
-  own. The quote is the assistant's copy of your message, and the step is the assistant's to remember;
-  nothing checks either. After `/clear`, or in a long session whose context was compacted, type the command again.
-- The log starts only when you type the command; it has no macro form.
+- **You type:** `advise!! should the import parse the file itself or use the library?` -> the criteria of a good answer,
+  at least two different solutions tried on your real code, what speaks for and against each, and one recommendation.
+  It ends with your question and a plain-language summary.
+- When something was run, the full brief is kept in a file and the chat shows the short part. When a past decision or a
+  plain fact already answers, it says so and runs nothing.
+- It works one question a call and changes none of your existing files. You decide; it never builds the choice.
 
 ## roadmap - keep a roadmap file valid
 
@@ -139,9 +124,10 @@ Pins a vague standard ("make it good", "as good as that page") into a concrete, 
 - **Lost the thread?** `refresh!!` (quick recap), `explain!!` (plain-English explainer). Both report and stop.
 - **Stepping away?** `session!!` saves a handoff for a fresh chat.
 - **Real work to do?** `think-deep` (via `think!!` or `run!!`) plans, does, and **verifies** a multi-step job. `critic!!` pins a quality bar and reviews or fixes against it.
+- **A decision you cannot answer?** `advise!!` tries the options and recommends one.
 
 ## Good to know
 - **The diagnostics stop by contract.** `refresh!!` / `explain!!` report and hand the decision back to you. To refresh *and then* keep going, use the `resume!!` macro (see [operator-macros.md](../../guides/operator-macros.md)).
 - **Autonomy never green-lights an outward action.** A blanket `proceed!!` / `run!!` grant relaxes routine waits — never a decision reserved for you, and never an outward, hard-to-reverse operation (sending, publishing, deleting). These skills ship no tool-level fuse for that; consent for such an operation stays your own tool-permission configuration (allow / deny rules, approval prompts).
-- **Nothing carries across calls.** Each invocation is a fresh sweep scoped to the message that triggered it — call again whenever you need another look. `worklog` is the exception: its switch lasts for the session, until `/magic:worklog off`, `/clear`, or a compaction that drops the command from the context.
+- **Nothing carries across calls.** Each invocation is a fresh sweep scoped to the message that triggered it — call again whenever you need another look.
 - **No project files, no config.** These skills read whatever layout your project already has and adapt (`docs/adr/` vs `decision-log/`, `docs/working/` vs `notes/`, and so on).

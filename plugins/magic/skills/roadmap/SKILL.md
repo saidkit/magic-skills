@@ -1,14 +1,6 @@
 ---
 name: roadmap
-description: >
-  Reads and changes a roadmap file kept in the todo-md/2 todo list format, through a bundled script that writes the
-  ids, authors, stamps, boxes and indents and leaves every other byte as it was. Operations: new, next, add, state,
-  move, check, fix, archive. Use when the user types /magic:roadmap, when another skill calls it, or when the user
-  asks in plain words to read or change a roadmap file ("add this to the roadmap", "close the importer in the
-  roadmap", "what is next on the roadmap?").
-  NOT for: a talk about plans that names no roadmap file and asks for no change; doing, choosing, briefing or
-  reviewing the planned work; a project's backlog file; turning a free Markdown plan into a roadmap; a file in
-  another format. Fires on those and nothing else.
+description: Reads and changes a roadmap file in the todo-md/2 format through a bundled script that lists, adds, moves, closes, checks, fixes and archives its entries. Use when the user types /magic:roadmap, when another skill calls it, or when the user asks in plain words to read or change a roadmap file ("add this to the roadmap", "close the importer in the roadmap", "what is next on the roadmap?").
 ---
 
 # roadmap - keep a todo-md/2 roadmap file
@@ -39,8 +31,8 @@ Change a roadmap only as the caller asks, through the script, and leave the rest
 ## Which file
 
 The file the caller names; else the roadmap this session already works with; else `docs/roadmap.md`. When none of
-them exists, ask for the path. An entry is named by its `@` id or by the item id its text opens with (`PROJ-02-02`,
-bold or not).
+them exists, ask for the path. Never a project's backlog file. An entry is named by its `@` id or by the item id its
+text opens with (`PROJ-02-02`, bold or not).
 
 ## Operations
 

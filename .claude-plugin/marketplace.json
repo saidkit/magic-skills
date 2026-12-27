@@ -12,7 +12,7 @@
       "name": "magic",
       "source": "./plugins/magic",
       "version": "0.18.0",
-      "description": "Operator macros: refresh (context refresh), session (handoff), think-deep (structured task orchestrator), think (run manager for think-deep's protocol files), critic (acceptance-contract author), explain (plain-language explanation), ruled (records the operator's rulings in their own words). Skills that keep a long session honest about what it knows, what it already decided, and what it still owes you.",
+      "description": "Operator macros: refresh (context refresh), session (handoff), think-deep (structured task orchestrator), think (run manager for think-deep's protocol files), critic (acceptance-contract author), explain (plain-language explanation), ruled (records the operator's rulings in their own words), advise (grounds one owed decision in an experiment, then briefs the owner), roadmap (reads and changes a todo-md roadmap file). Skills that keep a long session honest about what it knows, what it already decided, and what it still owes you.",
       "author": {
         "name": "Viktor Shpak",
         "url": "https://saidkit.dev"
@@ -26,26 +26,6 @@
         "handoff",
         "decision-record",
         "task-orchestration",
-        "saidkit"
-      ]
-    },
-    {
-      "name": "think",
-      "source": "./plugins/think",
-      "version": "0.8.0",
-      "description": "Front-door thinking skills: ideate (generate diverse ideas, adversarially select the best) and reflect (extract the working method from the current dialogue into a reusable instruction; propose reconciling it with the project KB). Compose magic's critic; feed think!! / run!!.",
-      "author": {
-        "name": "Viktor Shpak",
-        "url": "https://saidkit.dev"
-      },
-      "homepage": "https://saidkit.dev",
-      "license": "MIT",
-      "category": "workflow",
-      "tags": [
-        "ideation",
-        "divergent-thinking",
-        "evaluator-optimizer",
-        "adversarial-review",
         "saidkit"
       ]
     }
