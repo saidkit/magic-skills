@@ -11,7 +11,7 @@
     {
       "name": "magic",
       "source": "./plugins/magic",
-      "version": "0.18.0",
+      "version": "0.19.0",
       "description": "Operator macros: refresh (context refresh), session (handoff), think-deep (structured task orchestrator), think (run manager for think-deep's protocol files), critic (acceptance-contract author), explain (plain-language explanation), ruled (records the operator's rulings in their own words), advise (grounds one owed decision in an experiment, then briefs the owner), roadmap (reads and changes a todo-md roadmap file). Skills that keep a long session honest about what it knows, what it already decided, and what it still owes you.",
       "author": {
         "name": "Viktor Shpak",

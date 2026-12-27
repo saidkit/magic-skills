@@ -1,16 +1,38 @@
 # Changelog
 
-> **Marketplace note — 2026-09-20:** the **`think`** plugin ships **v0.4.0** — a third skill,
-> **`reflect!!`** (distil the working method from the current dialogue into a reusable instruction;
-> propose reconciling it with the project's knowledge base, propose-then-confirm). See
-> `plugins/think/CHANGELOG.md`. The `magic` plugin is unchanged by this release.
->
-> **Marketplace note — 2026-08-12:** the `magickit` marketplace now ships a second plugin, **`think`**
-> (v0.1.0) — divergent-thinking front-doors, first skill **`ideate`** (diverge → adversarially judge →
-> select top-N; composes `magic:critic`). Its history lives in `plugins/think/CHANGELOG.md`. Entries below
-> are the `magic` plugin.
+> **Marketplace note - 2026-12-27:** the `think` plugin is closed; its last released version is 0.7.0, and its changelog stands in
+> the git history (`plugins/think/CHANGELOG.md`). Entries below are the `magic` plugin.
 
 ## Unreleased
+
+## 0.19.0 - 2026-12-27
+
+**Closed - the `think` plugin (breaking):** `magickit` ships one plugin again, `magic`. `advise` moved into it; `ideate`,
+`interview`, `reflect` and `smart` are gone. What to do if you have `think` installed:
+
+1. `claude plugin uninstall think@magickit`
+2. `claude plugin marketplace update magickit`, then `claude plugin update magic@magickit` (or
+   `claude plugin install magic@magickit` if you do not have it), and restart Claude Code.
+3. Where a macro or a note of yours says `/think:advise`, write `/magic:advise`. `advise!!` stays as it was.
+
+**Removed - `ideate`, `interview`, `reflect`, `smart` (breaking):** `ideate!!`, `interview!!`, `reflect!!`, `smart!!` and their `/think:` forms no
+longer do anything, and no other skill takes their place. Ask in plain words instead:
+
+- for `ideate`: "give me ten ideas that really differ, judge them against the criteria that matter here, and recommend one";
+- for `interview`: "interview me about this one question at a time, ask for a case behind each claim, then write it up";
+- for `reflect`: "from my corrections in this session, write the way I want this work done as numbered rules";
+- for `smart`: "before you start, ask me the questions that would change the result the most, then state the goal and its finish line".
+
+**Removed - `worklog` (breaking):** the skill is gone, and `/magic:worklog` no longer does anything. Your notes stay as they are,
+plain files.
+
+**Added - `advise` (`advise!!`, `/magic:advise`),** moved from the `think` plugin. It turns one decision you cannot answer into a
+recommendation that rests on an experiment, then stops. It no longer names `ideate`; it finds its solutions itself.
+
+**Changed - short descriptions:** the descriptions of `advise`, `critic`, `explain`, `refresh` and `session` hold the name of the
+skill and its macro; those of `ruled` and `roadmap` are one sentence and what starts them. The plugin adds about 784
+tokens to a session, before about 1,506. What starts each skill is meant to stay the same. `roadmap` now says in its text
+that it does not write to a project's backlog file.
 
 ## 0.18.0 - 2026-12-27
 
