@@ -12,6 +12,8 @@
 
 ## Unreleased
 
+## 0.18.0 - 2026-12-27
+
 **Removed - `audit` (breaking):** the skill is gone, and `audit!!` and `/magic:audit` no longer do anything. For a status
 list, ask in plain words: "list what was planned, what is done, blocked and left, each checked at its source". For a
 short recap with the next actions, use `refresh!!`. If a macro of your own runs `audit!!`, put that sentence in its place.
