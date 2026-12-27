@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+**Removed - `smart` (breaking):** the skill is gone, and `smart!!` and `/think:smart` no longer do anything. Ask in plain words
+instead: "before you start, ask me the questions that would change the result most: who uses it and how, what material is at
+hand, what form it takes, what to avoid, by when".
+
+**Changed - `ideate` and `advise` no longer name `smart`.** The closing line of `ideate` offers `think!!` and `run!!`.
+
 ## 0.7.0 - 2026-12-26
 
 **Changed - `ideate` no longer names `gauntlet`,** a skill the `magic` plugin has removed. Its closing line offers `think!!`,

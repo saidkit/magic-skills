@@ -7,7 +7,7 @@ description: >
   ideates different solutions, builds and runs them against the REAL engine, weighs drawbacks and consequences, only
   then chooses, verifies its conclusions, and hands the owner the call.
   Activates ONLY on an explicit `/think:advise <question>` or `advise!! <question>` invocation AND NOTHING ELSE —
-  NOT `ideate` (diverges options, no decision owed), NOT `smart` (shapes a goal), NOT `critic` (authors a quality
+  NOT `ideate` (diverges options, no decision owed), NOT `critic` (authors a quality
   bar), NOT a walk of many questions (one call per question). It grounds and recommends ONE
   decision, then STOPS: it never implements the decision and never settles a load-bearing or reserved choice for
   the owner.

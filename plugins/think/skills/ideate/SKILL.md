@@ -1,7 +1,7 @@
 ---
 name: ideate
 description: >
-  Divergent front-end for a problem/question: generate 5–15 genuinely diverse candidate ideas (each from a distinct lens), adversarially review them against a pinned merit rubric (composing `critic`), and return the top N (default 3, `N=1` on request) with the rationale each survived on + its main risk — then STOP, feeding the winners to think!! / run!! / smart!!. Diverge → judge → select; it explores options, it never builds them.
+  Divergent front-end for a problem/question: generate 5–15 genuinely diverse candidate ideas (each from a distinct lens), adversarially review them against a pinned merit rubric (composing `critic`), and return the top N (default 3, `N=1` on request) with the rationale each survived on + its main risk — then STOP, feeding the winners to think!! / run!!. Diverge → judge → select; it explores options, it never builds them.
   Activates ONLY on an explicit `/think:ideate <problem>` or `ideate!! <problem>` invocation AND NOTHING ELSE.
 ---
 
@@ -40,4 +40,4 @@ Generate one idea per lens/angle to the target count — a multi-modal sweep. At
 **Ideas** not builds, **rubric** not external-reference, **diverge** not converge. `ideate` explores options; it does not build the chosen one. No blind-vs-exemplar judging here — there is no exemplar; the rubric is the anchor.
 
 ## When NOT to use
-Target already chosen → `think!!` / `run!!` (build it) or `smart!!` (sharpen it). A single-answer question with no solution space to explore. Judging that needs an external-reference blind A/B → that is `critic!!`, not this.
+Target already chosen → `think!!` / `run!!` (build it). A single-answer question with no solution space to explore. Judging that needs an external-reference blind A/B → that is `critic!!`, not this.

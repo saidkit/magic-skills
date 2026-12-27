@@ -31,4 +31,4 @@ Emit the result as **flush-left markdown**. The reader copies it straight from a
 <each clearly smaller idea of the field that lost: why, in a clause>
 
 ### Usage
-→ run it: think!!/run!! <idea>, sharpen first: smart!! <idea>
+→ run it: think!!/run!! <idea>
