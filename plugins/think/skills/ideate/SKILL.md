@@ -38,6 +38,3 @@ Generate one idea per lens/angle to the target count — a multi-modal sweep. At
 
 ## Boundary
 **Ideas** not builds, **rubric** not external-reference, **diverge** not converge. `ideate` explores options; it does not build the chosen one. No blind-vs-exemplar judging here — there is no exemplar; the rubric is the anchor.
-
-## When NOT to use
-Target already chosen → `think!!` / `run!!` (build it). A single-answer question with no solution space to explore. Judging that needs an external-reference blind A/B → that is `critic!!`, not this.
