@@ -1,6 +1,6 @@
 # `magic` — plain-language guide to the operator skills
 
-Ten small, stack-agnostic skills for staying on top of a long working session: refresh your context, audit your progress, explain things simply, hand off cleanly, run a multi-step job carefully, manage its run files, hold work to a quality bar, record your rulings, keep a work log in a note, and keep a roadmap file valid. You invoke each by typing a short word - no setup, no config. Part of [MagicKit](https://github.com/saidkit/magic-skills).
+Nine small, stack-agnostic skills for staying on top of a long working session: refresh your context, explain things simply, hand off cleanly, run a multi-step job carefully, manage its run files, hold work to a quality bar, record your rulings, keep a work log in a note, and keep a roadmap file valid. You invoke each by typing a short word - no setup, no config. Part of [MagicKit](https://github.com/saidkit/magic-skills).
 
 Every skill below has its full instructions in `skills/<name>/SKILL.md`. This page is the tour, with a couple of real "you type -> you get" samples each.
 
@@ -9,7 +9,6 @@ Every skill below has its full instructions in `skills/<name>/SKILL.md`. This pa
 | Skill | What it does | You type |
 |---|---|---|
 | **refresh** | Quick "where were we?" recap of a long chat | `refresh!!` |
-| **audit** | Full start-to-finish status audit (a table) | `audit!!` |
 | **explain** | Explains what's going on in plain English | `explain!!` |
 | **session** | Saves a handoff so a new chat picks up warm | `session!!` |
 | **think-deep** | Runs a multi-step job and verifies the result | `/magic:think-deep`, `think!!`, `run!!` |
@@ -19,7 +18,7 @@ Every skill below has its full instructions in `skills/<name>/SKILL.md`. This pa
 | **worklog** | Keeps a work log in a note: one step per request, your request quoted with a short result | `/magic:worklog on <note>` |
 | **roadmap** | Reads and changes a roadmap file in the todo-md format; the ids, authors and boxes are written for you | `/magic:roadmap` or plain words |
 
-The first three **just report and stop** — they show you where things stand and hand the decision back. The rest **do work.**
+The first two **just report and stop** — they show you where things stand and hand the decision back. The rest **do work.**
 
 ---
 
@@ -29,21 +28,6 @@ Sweeps back through a long conversation and hands you a short recap: recent acti
 - **You type:** `refresh!!`
   **You get:** *"Recent: refactored the checkout page, fixed two failing tests. State: payment step works; the confirmation email is still stubbed. Constraints you set: keep it TypeScript, no new dependencies. Next: (1) wire up the real email, (2) test the empty-cart case, (3) update the changelog."*
 - **You type:** `refresh!!` *(early in a short chat)* → a brief note that there isn't much to refresh yet — it's all still on screen.
-
-## audit — the full status check-up
-Reconstructs the whole task end-to-end and lays it out as a **status ledger** — every step marked Done / In progress / Blocked / Not started / Superseded, with evidence and a next action — then the blockers and the remaining path. Then stops.
-
-- **You type:** `audit!!`
-  **You get:** a one-line task restatement, then a table like:
-
-  ```
-  | # | Step          | Status      | Evidence / notes        | Next action      |
-  |---|---------------|-------------|-------------------------|------------------|
-  | 1 | Sign-up form  | Done        | PROJ-01 shipped, tested | —                |
-  | 2 | Welcome email | In progress | draft written           | wire up the send |
-  | 3 | Error copy    | Blocked     | waiting on the writer   | ping them        |
-  ```
-- **You type:** `audit!!` *(before a handoff)* → the same audit, so nothing quietly falls through the cracks.
 
 ## explain — explain it in plain English
 A jargon-free explanation of where things stand or what something means — the gist, the current state, and the practical "so what." No code, no status tables.
@@ -152,12 +136,12 @@ Pins a vague standard ("make it good", "as good as that page") into a concrete, 
   it was. The skill never runs the plan, never writes where the work stopped on its own, and never commits.
 
 ## How they fit together
-- **Lost the thread?** `refresh!!` (quick recap), `audit!!` (full audit), `explain!!` (plain-English explainer). All three report and stop.
+- **Lost the thread?** `refresh!!` (quick recap), `explain!!` (plain-English explainer). Both report and stop.
 - **Stepping away?** `session!!` saves a handoff for a fresh chat.
 - **Real work to do?** `think-deep` (via `think!!` or `run!!`) plans, does, and **verifies** a multi-step job. `critic!!` pins a quality bar and reviews or fixes against it.
 
 ## Good to know
-- **The diagnostics stop by contract.** `refresh!!` / `audit!!` / `explain!!` report and hand the decision back to you. To refresh *and then* keep going, use the `resume!!` macro (see [operator-macros.md](../../guides/operator-macros.md)).
+- **The diagnostics stop by contract.** `refresh!!` / `explain!!` report and hand the decision back to you. To refresh *and then* keep going, use the `resume!!` macro (see [operator-macros.md](../../guides/operator-macros.md)).
 - **Autonomy never green-lights an outward action.** A blanket `proceed!!` / `run!!` grant relaxes routine waits — never a decision reserved for you, and never an outward, hard-to-reverse operation (sending, publishing, deleting). These skills ship no tool-level fuse for that; consent for such an operation stays your own tool-permission configuration (allow / deny rules, approval prompts).
 - **Nothing carries across calls.** Each invocation is a fresh sweep scoped to the message that triggered it — call again whenever you need another look. `worklog` is the exception: its switch lasts for the session, until `/magic:worklog off`, `/clear`, or a compaction that drops the command from the context.
 - **No project files, no config.** These skills read whatever layout your project already has and adapt (`docs/adr/` vs `decision-log/`, `docs/working/` vs `notes/`, and so on).

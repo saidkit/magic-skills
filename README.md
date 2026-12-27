@@ -1,17 +1,16 @@
 # MagicKit — operator macros for Claude Code
 
-Ten small skills in the `magic` plugin that keep a long Claude Code session honest about **what it knows**, **what it already decided**, and **what it still owes you**. Stack-agnostic, no project files, no configuration. The four you will use first are in the table below. Home: **https://saidkit.dev**
+Nine small skills in the `magic` plugin that keep a long Claude Code session honest about **what it knows**, **what it already decided**, and **what it still owes you**. Stack-agnostic, no project files, no configuration. The three you will use first are in the table below. Home: **https://saidkit.dev**
 
 Long sessions rot in predictable ways: constraints from turn 12 stop being applied by turn 60, the model proposes a default the project already rejected in an ADR, and the plan drifts from what was actually agreed. These skills are the interrupts for that.
 
 | Skill               | Does                                                                          | Then |
 | ------------------- | ------------------------------------------------------------------------------ | ---- |
 | `/magic:refresh`    | Context refresh — surfaces what went stale or buried, plus 3–5 next actions    | STOP |
-| `/magic:audit`      | Full scope/status audit end-to-end — status ledger, blockers, remaining path    | STOP |
 | `/magic:session`    | Writes a handoff doc so a fresh session can pick the work up cold               | Confirms first |
 | `/magic:think-deep` | Plans a complex task into steps, self-checks after each, keeps a live protocol  | Confirms first |
 
-`refresh!!` and `audit!!` **stop on purpose**. They are diagnostics, not drivers — you read the output and decide. Pair them with the `resume!!` macro when you want them to keep going.
+`refresh!!` **stops on purpose**. It is a diagnostic, not a driver — you read the output and decide. Use the `resume!!` macro when you want it to keep going.
 
 ## Install
 
@@ -25,7 +24,7 @@ Or in an active session: `/plugin marketplace add saidkit/magic-skills` → `/pl
 
 ## Then: add the macros
 
-The plugin is half the kit. The other half is a block of **operator macros** you paste into your `CLAUDE.md` — they give you `refresh!!` / `audit!!` / `session!!` as inline shorthand, and define the autonomy verbs (`proceed!!`, `resume!!`) that the skills refer to.
+The plugin is half the kit. The other half is a block of **operator macros** you paste into your `CLAUDE.md` — they give you `refresh!!` / `session!!` as inline shorthand, and define the autonomy verbs (`proceed!!`, `resume!!`) that the skills refer to.
 
 **→ [guides/operator-macros.md](guides/operator-macros.md)** — how to install the macro block (it lives in `guides/CLAUDE.md`; paste it into `~/.claude/CLAUDE.md`).
 
@@ -37,9 +36,6 @@ Skipping this is fine; you just invoke the skills by their full `/magic:<name>` 
 # mid-session, the thread has drifted
 refresh!!                 → refresh, 3–5 next actions, stop
 resume!!                  → refresh, then work the list autonomously
-
-# planning a long task, or after an interruption
-audit!!                   → full ledger: done / in flight / blocked / remaining
 
 # out of context budget
 session!!                  → handoff doc for a fresh session
@@ -56,7 +52,7 @@ magic-skills/                            (marketplace-of-one)
 ├── .claude-plugin/marketplace.json      marketplace: magickit
 ├── plugins/magic/                       the plugin
 │   ├── .claude-plugin/plugin.json
-│   ├── skills/                          refresh, audit, session, think-deep and six more
+│   ├── skills/                          refresh, session, think-deep and six more
 │   └── README.md
 ├── guides/
 │   ├── CLAUDE.md                        the paste-in macro block
