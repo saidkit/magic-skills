@@ -5,6 +5,10 @@
 
 ## Unreleased
 
+## 0.19.1 - 2026-12-29
+
+- **Changed:** `critic`, `think` and `think-deep` hold no "When NOT to use" section, and the description of `think` no "NOT for" clause. What they do stays: `critic` says when a target has no standard to author a bar from, `think-deep` answers a trivial task directly, and `think!!` with a free-form task runs `think-deep`.
+
 ## 0.19.0 - 2026-12-27
 
 **Closed - the `think` plugin (breaking):** `magickit` ships one plugin again, `magic`. `advise` moved into it; `ideate`,

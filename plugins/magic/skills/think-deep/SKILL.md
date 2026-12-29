@@ -20,10 +20,12 @@ Emulating a named capability is the primary failure this skill prevents.
 
 ## Phase 0 — Understand
 
+**Trivial task first.** A simple factual question, a task of under 2 minutes, creative writing that structure would kill, or a quick or rough answer asked for: say so and answer directly, without the full protocol.
+
 1. **Parse.** Identify deliverable, constraints, domain knowledge, **capability signals** (named skills / `/commands` / macros / pipelines). Resolve each to the skills it invokes. Look now for an open plan of the same work (Phase 1 step 3): the `Done-when` of one you take over belongs in the list below.
 2. **Contract — `Done-when`.** List the acceptance criteria that define done: from the operator's stated conditions, else derived from the task. Each is a **checkable predicate** — executable where possible (a test passes, a command exits 0, a route returns 200, a grep matches), else tagged **judgment**. Phase 3 tests against these; without `Done-when` there is no gate. A part that waits for the operator's decision stays a criterion of its own: never word it out of the list.
 3. **Unclear → ask ONE focused question.** Do not guess; do not proceed until answered.
-4. **Restate + confirm:** deliverable, scope, constraints, `Done-when`, and the skills you will invoke. Wait for confirmation. Under `run!!`/`proceed!!`: state it and proceed. Trivial task → one-line restate, proceed.
+4. **Restate + confirm:** deliverable, scope, constraints, `Done-when`, and the skills you will invoke. Wait for confirmation. Under `run!!`/`proceed!!`: state it and proceed.
 
 ## Phase 1 — Plan
 
@@ -91,7 +93,3 @@ Per criterion → **PASS** / **FAIL** (+ evidence, gap). Confirm coherence: the 
 - Spawning a subagent from within a subagent, or requiring a spawn to verify.
 - Closing without the gate — declaring done because the steps ran, not because the criteria passed.
 - Silent plan rewrites, gold-plating past confirmed scope, apologizing for corrections.
-
-## When NOT to use
-
-Simple factual questions, quick tasks (<2 min), creative writing where structure kills flow, when the operator asked for a quick/rough answer. If invoked on a trivial task, say so and answer directly without the full protocol.

@@ -25,6 +25,8 @@ From the interview, route to the bar shape (worked entries in `references/critic
 - **T — objective / spec** (software feature, API, refactor, data result): a **repair-loop or executed** bar — adversarial review to zero defects, or runs-green. No external reference; the standard is the spec / tests / source-of-truth.
 - **C+T — composed** (dashboard, landing page, multi-step flow): the conjunction — author every sub-bar, stop only when all pass.
 
+**No bar to author:** a target that no reference, spec, test or defect class could ever judge: say so and stop (a C target whose reference is only missing goes to Phase 1). A trivial one-shot with no acceptance risk: say that think-deep's plain `Done-when` suffices.
+
 ## Phase 1 — Pin the standard (the one input autonomy cannot skip)
 
 **No reference obtainable for a C target, or for the C part of a C+T target: hard-block**, also when told not to stop. The reply asks ONE focused question that names what is missing, and asks for nothing else. Write no `Done-when` for any part of the target and no pass marks, not even as a proposal; author the bar from the answer.
@@ -56,7 +58,3 @@ Assemble the `Done-when`; Phase 3 renders and routes it.
 ## Critic library
 
 `references/critic-library.md` — worked bars keyed by target; find the nearest, adapt its standard from the interview. **C** bars judge blind vs a reference; **T** bars are review-found or executed; compose **C+T** for cross-cutting targets. Pin the standard; set K/N (or the severity threshold) by stakes.
-
-## When NOT to use
-
-A target with **no meaningful standard** — nothing to compare against, no spec, no test, no defect class to close — there is no bar to author; say so. A trivial one-shot with no acceptance risk — think-deep's plain `Done-when` suffices; critic is for targets where *"when is it done?"* is itself the hard question.
